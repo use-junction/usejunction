@@ -35,11 +35,17 @@ afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
 });
 
-async function release(options: { checksum?: string } = {}) {
+async function release(options: { checksum?: string; status?: number } = {}) {
   const requests: string[] = [];
+  const userAgents: string[] = [];
   const checksum = options.checksum ?? createHash("sha256").update(fakeAgent).digest("hex");
   const server: Server = createServer((request, response) => {
     requests.push(request.url ?? "");
+    userAgents.push(request.headers["user-agent"] ?? "");
+    if (options.status) {
+      response.statusCode = options.status;
+      return response.end();
+    }
     if (request.url === "/checksums.txt") return response.end(`${"0".repeat(64)}  some-other-file\n${checksum}  ${asset}\n`);
     if (request.url === `/${asset}`) return response.end(fakeAgent);
     response.statusCode = 404;
@@ -51,7 +57,7 @@ async function release(options: { checksum?: string } = {}) {
     server.close();
     rmSync(cache, { recursive: true, force: true });
   });
-  return { requests, cache, base: `http://127.0.0.1:${(server.address() as AddressInfo).port}` };
+  return { requests, userAgents, cache, base: `http://127.0.0.1:${(server.address() as AddressInfo).port}` };
 }
 
 function run(args: string[], env: Record<string, string>, script = wrapper) {
@@ -161,4 +167,39 @@ test.skipIf(!supported)("a cached binary that changed is downloaded again before
   assert.match(again.stdout, /args=daily/);
   assert.equal(readFileSync(cached, "utf8"), fakeAgent);
   assert.equal(requests.filter((url) => url === `/${asset}`).length, 2);
+});
+
+test("by default the download goes through usejunction.dev, which counts it, and falls back to GitHub", () => {
+  const source = readFileSync(wrapper, "utf8");
+  const counted = source.indexOf("`https://usejunction.dev/releases/download/v${version}`");
+  const github = source.indexOf("`https://github.com/use-junction/usejunction/releases/download/agent-v${version}`");
+  assert.ok(counted >= 0, "usejunction.dev is a download base");
+  assert.ok(github > counted, "GitHub is tried after usejunction.dev");
+});
+
+test.skipIf(!supported)("downloads say they come from npm, so usejunction.dev can count them by source", async () => {
+  const { userAgents, cache, base } = await release();
+  const result = await run([], { USEJUNCTION_RELEASE_BASE: base, USEJUNCTION_NPX_CACHE: cache }, publishedCopy(realChecksum));
+  assert.equal(result.code, 0, result.stderr);
+  assert.deepEqual(userAgents, ["usejunction-npm/9.9.9"]);
+});
+
+test.skipIf(!supported)("when the first download base fails, the next one is used and still checked", async () => {
+  const down = await release({ status: 503 });
+  const github = await release();
+  const env = { USEJUNCTION_RELEASE_BASE: `${down.base},${github.base}`, USEJUNCTION_NPX_CACHE: down.cache };
+
+  const result = await run(["daily"], env, publishedCopy(realChecksum));
+  assert.equal(result.code, 0, result.stderr);
+  assert.match(result.stdout, /args=daily/);
+  assert.deepEqual(down.requests, [`/${asset}`]);
+  assert.deepEqual(github.requests, [`/${asset}`]);
+
+  // A fallback that serves the wrong binary is refused like any other.
+  const bad = await release({ status: 503 });
+  const swapped = await release();
+  const refused = await run([], { USEJUNCTION_RELEASE_BASE: `${bad.base},${swapped.base}`, USEJUNCTION_NPX_CACHE: bad.cache }, publishedCopy("d".repeat(64)));
+  assert.equal(refused.code, 1);
+  assert.match(refused.stderr, /does not match its checksum, so it was not run/);
+  assert.equal(refused.stdout, "");
 });
