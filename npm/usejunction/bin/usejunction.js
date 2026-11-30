@@ -47,17 +47,40 @@ function cacheRoot() {
   return path.join(process.env.XDG_CACHE_HOME || path.join(os.homedir(), ".cache"), "usejunction", "npx");
 }
 
-async function download(url) {
+// Downloads go through usejunction.dev, which sends them on to GitHub Releases
+// and counts them by country (no IP or ID is kept). If it cannot be reached,
+// GitHub is tried directly. Every file is still checked against its checksum.
+// USEJUNCTION_RELEASE_BASE replaces both: one base, or several comma-separated.
+function releaseBases(version) {
+  const override = (process.env.USEJUNCTION_RELEASE_BASE || "").split(",").map((base) => base.trim()).filter(Boolean);
+  const bases = override.length
+    ? override
+    : [
+        `https://usejunction.dev/releases/download/v${version}`,
+        `https://github.com/use-junction/usejunction/releases/download/agent-v${version}`,
+      ];
+  return bases.map((base) => base.replace(/\/+$/, ""));
+}
+
+// Fetches one file; returns its bytes, or an error message instead of exiting.
+async function download(url, version) {
   let response;
   try {
-    response = await fetch(url, { redirect: "follow" });
+    response = await fetch(url, {
+      redirect: "follow",
+      headers: { "user-agent": `usejunction-npm/${version}` },
+    });
   } catch (error) {
-    fail(`could not reach ${url} (${error.cause?.code || error.message}). Check your connection and try again.`);
+    return { error: `could not reach ${url} (${error.cause?.code || error.message}). Check your connection and try again.` };
   }
   if (!response.ok) {
-    fail(`${url} answered ${response.status}. Check that release ${releaseVersion()} exists.`);
+    return { error: `${url} answered ${response.status}. Check that release ${version} exists.` };
   }
-  return Buffer.from(await response.arrayBuffer());
+  try {
+    return { data: Buffer.from(await response.arrayBuffer()) };
+  } catch (error) {
+    return { error: `the download from ${url} was cut off (${error.cause?.code || error.message}). Try again.` };
+  }
 }
 
 function sha256(buffer) {
@@ -100,21 +123,34 @@ async function ensureBinary() {
     fs.rmSync(target, { force: true });
   }
 
-  const base = (process.env.USEJUNCTION_RELEASE_BASE || `https://github.com/use-junction/usejunction/releases/download/agent-v${version}`).replace(/\/+$/, "");
   process.stderr.write(`Downloading usejunction ${version}…\n`);
-  let expected = pinned;
   let binary;
-  if (expected) {
-    binary = await download(`${base}/${name}`);
-  } else {
-    const [checksums, file] = await Promise.all([download(`${base}/checksums.txt`), download(`${base}/${name}`)]);
-    expected = expectedChecksum(checksums.toString("utf8"), name);
-    if (!expected) fail(`release ${version} lists no checksum for ${name}.`);
-    binary = file;
+  let problem = "";
+  for (const base of releaseBases(version)) {
+    let expected = pinned;
+    let file;
+    if (expected) {
+      file = await download(`${base}/${name}`, version);
+    } else {
+      const [checksums, fetched] = await Promise.all([download(`${base}/checksums.txt`, version), download(`${base}/${name}`, version)]);
+      file = checksums.error ? checksums : fetched;
+      if (!file.error) {
+        expected = expectedChecksum(checksums.data.toString("utf8"), name);
+        if (!expected) fail(`release ${version} lists no checksum for ${name}.`);
+      }
+    }
+    if (file.error) {
+      problem = file.error;
+      continue;
+    }
+    if (sha256(file.data) !== expected) {
+      problem = `the download of ${name} does not match its checksum, so it was not run. Try again.`;
+      continue;
+    }
+    binary = file.data;
+    break;
   }
-  if (sha256(binary) !== expected) {
-    fail(`the download of ${name} does not match its checksum, so it was not run. Try again.`);
-  }
+  if (!binary) fail(problem);
 
   // Written under another name first, so a half-finished download is never run.
   fs.mkdirSync(directory, { recursive: true });
