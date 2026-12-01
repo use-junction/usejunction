@@ -1,14 +1,13 @@
 import { BLOG_POSTS } from "@/content/blog";
 import { COMPARE_PAGES } from "@/content/compare";
 import { FOR_PAGES } from "@/content/for";
-import { GUIDES } from "@/content/guides";
 import { LEGAL_PAGES } from "@/content/legal";
 import { SOLUTIONS } from "@/content/solutions";
-import type { ContentPage, SitemapEntry } from "@/content/types";
+import { RESOURCE_CATEGORIES, RESOURCES_PATH, resourceCategoryPath } from "@/content/resources";
+import type { BlogPost, ContentPage, SitemapEntry } from "@/content/types";
 
 export const ALL_CONTENT_PAGES: ContentPage[] = [
   ...SOLUTIONS,
-  ...GUIDES,
   ...COMPARE_PAGES,
   ...FOR_PAGES,
   ...LEGAL_PAGES,
@@ -25,18 +24,20 @@ export function getContentByKindAndSlug(
   return ALL_CONTENT_PAGES.find((page) => page.kind === kind && page.slug === slug);
 }
 
-export function getRelatedPages(page: ContentPage): ContentPage[] {
-  return page.relatedPaths
-    .map((path) => getContentByPath(path))
-    .filter((item): item is ContentPage => Boolean(item));
+/** Title and path for any public page or post, so related links can point at either. */
+export function getLinkByPath(path: string): { path: string; title: string } | undefined {
+  const found = getContentByPath(path) ?? BLOG_POSTS.find((post) => post.path === path);
+  return found ? { path: found.path, title: found.title } : undefined;
+}
+
+export function getRelatedPages(page: { relatedPaths: string[] }): { path: string; title: string }[] {
+  return page.relatedPaths.map(getLinkByPath).filter((item) => item !== undefined);
 }
 
 const HUB_BY_KIND: Record<ContentPage["kind"], { label: string; href: string } | null> = {
-  guide: { label: "Guides", href: "/guides" },
   compare: { label: "Compare", href: "/compare" },
   for: { label: "For tools", href: "/for" },
   solution: { label: "Solutions", href: "/solutions" },
-  blog: { label: "Blog", href: "/blog" },
   legal: null,
 };
 
@@ -48,6 +49,16 @@ export function contentBreadcrumbs(page: ContentPage): { label: string; href?: s
   return crumbs;
 }
 
+/** Every screenshot a post shows, once each. Image search sends more visits than you'd expect for how-to posts. */
+export function blogPostImages(post: BlogPost): string[] {
+  const images = [
+    ...(post.steps?.items.flatMap((step) => (step.image ? [step.image] : [])) ?? []),
+    ...(post.conversion?.gap.image ? [post.conversion.gap.image] : []),
+    ...post.blocks.flatMap((block) => (block.type === "image" ? [block.image] : [])),
+  ];
+  return [...new Set(images.map((image) => image.src))];
+}
+
 export function buildSitemapEntries(): SitemapEntry[] {
   const home: SitemapEntry = {
     path: "/",
@@ -57,11 +68,16 @@ export function buildSitemapEntries(): SitemapEntry[] {
   };
 
   const hubs: SitemapEntry[] = [
-    { path: "/guides", lastModified: "2026-07-19", changeFrequency: "weekly", priority: 0.8 },
+    { path: RESOURCES_PATH, lastModified: "2026-11-30", changeFrequency: "weekly", priority: 0.8 },
+    ...RESOURCE_CATEGORIES.map((category) => ({
+      path: resourceCategoryPath(category.slug),
+      lastModified: "2026-11-30",
+      changeFrequency: "weekly" as const,
+      priority: 0.7,
+    })),
     { path: "/compare", lastModified: "2026-08-05", changeFrequency: "weekly", priority: 0.8 },
     // /for hub omitted — all /for/* pages are noindex to keep brand signals focused on home + solutions
     { path: "/solutions", lastModified: "2026-08-04", changeFrequency: "weekly", priority: 0.9 },
-    { path: "/blog", lastModified: "2026-10-03", changeFrequency: "weekly", priority: 0.7 },
     { path: "/contact", lastModified: "2026-07-19", changeFrequency: "monthly", priority: 0.5 },
     { path: "/authors/dinuda-yaggahavita", lastModified: "2026-07-22", changeFrequency: "monthly", priority: 0.5 },
   ];
@@ -70,7 +86,7 @@ export function buildSitemapEntries(): SitemapEntry[] {
     path: page.path,
     lastModified: page.updatedAt,
     changeFrequency: (page.kind === "legal" ? "yearly" : "monthly") as SitemapEntry["changeFrequency"],
-    priority: page.kind === "blog" ? 0.6 : 0.8,
+    priority: 0.8,
   }));
 
   const blogPages = BLOG_POSTS.map((post) => ({
@@ -78,6 +94,7 @@ export function buildSitemapEntries(): SitemapEntry[] {
     lastModified: post.updatedAt,
     changeFrequency: "monthly" as const,
     priority: 0.7,
+    images: blogPostImages(post),
   }));
 
   return [home, ...hubs, ...blogPages, ...pages];
@@ -93,4 +110,6 @@ export const AEO_CITE_PATHS = [
   "/blog/what-is-ai-coding-observability",
   "/blog/check-claude-team-usage",
   "/guides/claude-premium-vs-standard-seat",
+  "/guides/claude-team-usage-limits",
+  "/blog/change-claude-team-seat",
 ] as const;

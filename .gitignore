@@ -2,6 +2,7 @@ node_modules/
 .next/
 .next-dev/
 .next-e2e/
+.next-resources/
 dist/
 .env
 .env.local

@@ -14,9 +14,9 @@ export type HowToStep = {
 };
 
 export type ContentPage = {
-  kind: "guide" | "compare" | "for" | "solution" | "blog" | "legal";
+  kind: "compare" | "for" | "solution" | "legal";
   slug: string;
-  /** Path without leading domain, e.g. /guides/foo */
+  /** Path without leading domain, e.g. /compare/codexbar */
   path: string;
   title: string;
   description: string;
@@ -49,6 +49,8 @@ export type SitemapEntry = {
   lastModified: string;
   changeFrequency: "weekly" | "monthly" | "yearly";
   priority: number;
+  /** A post's screenshots, so image search can find them. */
+  images?: string[];
 };
 
 export type Author = {
@@ -57,6 +59,8 @@ export type Author = {
   role: string;
   bio: string;
   initials: string;
+  /** Square photo in public/, shown in bylines, the author box and the author page. Initials are the fallback. */
+  image?: string;
   path: string;
   links: { label: string; href: string }[];
 };
@@ -89,16 +93,58 @@ export type BlogBlock =
   | { type: "list"; items: BlogInline[][] }
   | { type: "quote"; content: BlogInline[] }
   | { type: "image"; image: BlogImage }
-  | { type: "table"; caption: string; columns: string[]; rows: string[][] };
+  /** captionHidden keeps the caption for screen readers when a heading right above already says it. */
+  | { type: "table"; caption: string; captionHidden?: boolean; columns: string[]; rows: string[][] };
+
+export type BlogLink = { label: string; href: string };
+
+/** One how-to step at the top of a post. */
+export type BlogStep = {
+  /** Anchor, so a step can be linked to. */
+  id: string;
+  title: string;
+  body: BlogInline[];
+  image?: BlogImage;
+};
+
+/**
+ * What a post offers once the reader has followed the steps, written for that post's problem.
+ * Rendered right after the steps: the gap, one button, and one line for a reader on their own.
+ */
+export type BlogConversion = {
+  /** The moment the vendor's own admin lets the reader down, and the product screenshot that answers it. */
+  gap: {
+    title: string;
+    body: BlogInline[];
+    image?: BlogImage;
+  };
+  /** The one ask: the sign-up button, the line under it, and an optional link to the source. */
+  team: { link: BlogLink; note: string; source?: BlogLink };
+  /** A single-player first step in one sentence: lead, the command, note. */
+  command?: { lead: string; value: string; note: string };
+  /** On phones, a link that emails the reader the install steps. */
+  emailInstallLink?: boolean;
+};
+
+/** The sign-up box near the end of a post. Posts without one get the generic box. */
+export type BlogCta = {
+  title: string;
+  body?: string;
+  primary: BlogLink;
+  secondary?: BlogLink;
+};
 
 export type BlogPost = {
   slug: string;
-  /** Primary category chip shown on cards and the article header. */
-  category: string;
-  /** Highlighted on the blog index when true; otherwise the newest post is featured. */
-  featured?: boolean;
   path: string;
   title: string;
+  /**
+   * The <title> tag, written for the search result: the words people type first, 60 characters at most so Google
+   * shows all of it. The page heading, share cards and structured data keep `title`. A post that already ranks
+   * with its full title leaves this out and keeps "<title> — UseJunction".
+   */
+  seoTitle?: string;
+  /** The search snippet: 160 characters at most, or Google cuts it. */
   description: string;
   answer: string;
   /** 3–6 one-sentence takeaways rendered under the answer — the block answer engines quote most. */
@@ -112,7 +158,17 @@ export type BlogPost = {
   author: Author;
   heroImage: BlogImage;
   socialImage: BlogImage;
+  /** The screenshot on the post's card on /resources: a crop of one of the post's own screenshots. */
+  card: BlogImage;
   blocks: BlogBlock[];
   faq?: ContentFaq[];
   relatedPaths: string[];
+  /**
+   * How-to steps right under the title, all visible. A post with steps is the short layout: a
+   * one-line byline, the summary instead of the cover image and long answer, no takeaways list
+   * (the answer and takeaways still feed JSON-LD and llms.txt), and FAQ answers shown open.
+   */
+  steps?: { title: string; summary?: string; items: BlogStep[] };
+  conversion?: BlogConversion;
+  cta?: BlogCta;
 };

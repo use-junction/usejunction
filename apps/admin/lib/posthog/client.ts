@@ -42,3 +42,13 @@ export function resetPostHogIdentity() {
     }
   }
 }
+
+/** Sends a product event when PostHog is running, which means it is configured and the visitor consented. */
+export function capturePostHogEvent(event: string, properties?: Record<string, string | number>) {
+  if (!posthogStarted) return;
+  try {
+    posthog.capture(event, properties);
+  } catch {
+    // Analytics must never break the page.
+  }
+}

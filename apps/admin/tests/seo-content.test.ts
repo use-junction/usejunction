@@ -5,17 +5,19 @@ import { buildLlmsTxt } from "../lib/public/llms-txt";
 import { buildHomeJsonLd } from "../lib/public/json-ld";
 import { AEO_FACTS } from "../content/aeo/facts";
 import { BLOG_POSTS } from "../content/blog";
+import { resourceCategoryOf } from "../content/resources";
 import { buildBlogPostJsonLd } from "../lib/public/json-ld";
 import { contentPageMetadata } from "../lib/public/seo-metadata";
 import { buildWebAppManifest } from "../lib/public/web-app-manifest";
 import { siteConfig } from "../lib/public/config";
 import { HOME_FAQS } from "../lib/public/home-faqs";
 
-test("seo registry includes priority guides and compare pages", () => {
+test("seo registry includes priority resources and compare pages", () => {
   const paths = new Set(ALL_CONTENT_PAGES.map((page) => page.path));
-  assert.ok(paths.has("/guides/see-plan-usage-and-waste"));
-  assert.ok(paths.has("/guides/see-team-ai-coding-usage"));
-  assert.ok(paths.has("/guides/open-source-wakatime-alternative-for-ai-coding"));
+  const sitemap = new Set(buildSitemapEntries().map((entry) => entry.path));
+  assert.ok(sitemap.has("/guides/see-plan-usage-and-waste"));
+  assert.ok(sitemap.has("/guides/see-team-ai-coding-usage"));
+  assert.ok(sitemap.has("/guides/open-source-wakatime-alternative-for-ai-coding"));
   assert.ok(paths.has("/compare/wakatime"));
   assert.ok(paths.has("/compare/codexbar"));
   assert.ok(paths.has("/compare/ccusage"));
@@ -78,19 +80,25 @@ test("all SUPPORTED_TOOLS-adjacent /for pages are published", () => {
 });
 
 test("content breadcrumbs place hub between home and page", () => {
-  const guide = ALL_CONTENT_PAGES.find((page) => page.path === "/guides/see-plan-usage-and-waste");
-  assert.ok(guide);
-  const crumbs = contentBreadcrumbs(guide!);
-  assert.equal(crumbs[0]?.label, "Home");
-  assert.equal(crumbs[1]?.href, "/guides");
-  assert.equal(crumbs[crumbs.length - 1]?.label, guide!.title);
+  const page = ALL_CONTENT_PAGES.find((item) => item.path === "/compare/codexbar");
+  assert.ok(page);
+  const crumbs = contentBreadcrumbs(page!);
+  assert.deepEqual(crumbs.map((crumb) => crumb.href), ["/", "/compare", undefined]);
+  assert.equal(crumbs[crumbs.length - 1]?.label, page!.title);
 });
 
 test("sitemap includes home and content hubs", () => {
   const entries = buildSitemapEntries();
   const paths = entries.map((entry) => entry.path);
   assert.ok(paths.includes("/"));
-  assert.ok(paths.includes("/guides"));
+  assert.ok(paths.includes("/resources"));
+  assert.ok(paths.includes("/resources/claude"));
+  assert.ok(!paths.includes("/guides"));
+  assert.ok(!paths.includes("/blog"));
+  // Posts stay at the URLs they were indexed at.
+  assert.ok(paths.includes("/blog/check-claude-team-usage"));
+  assert.ok(paths.includes("/guides/see-plan-usage-and-waste"));
+  assert.ok(!paths.some((path) => /^\/resources\/[a-z]+\/[a-z0-9-]+$/.test(path)));
   assert.ok(paths.includes("/blog/what-is-ai-coding-observability"));
   assert.ok(paths.includes("/blog/ai-coding-observability-vs-jellyfish-dx-linearb"));
   assert.ok(paths.includes("/compare/engineering-intelligence"));
@@ -143,7 +151,7 @@ test("llms-full.txt includes page summaries", () => {
 });
 
 test("native blog exposes canonical founder-authored posts", () => {
-  assert.equal(BLOG_POSTS.length, 6);
+  assert.equal(BLOG_POSTS.length, 15);
   const flagship = BLOG_POSTS.find((post) => post.path === "/blog/ai-coding-observability-vs-jellyfish-dx-linearb");
   assert.ok(flagship);
   assert.equal(flagship!.author.name, "Dinuda Yaggahavita");
@@ -169,15 +177,15 @@ test("native blog exposes canonical founder-authored posts", () => {
 
 test("every blog post ships answer-engine essentials", () => {
   for (const post of BLOG_POSTS) {
-    assert.ok(post.category, `${post.slug} needs a category`);
     assert.ok(post.takeaways.length >= 3, `${post.slug} needs at least 3 takeaways`);
     assert.ok(post.faq && post.faq.length >= 3, `${post.slug} needs at least 3 FAQs`);
     assert.equal(post.socialImage.width, 1200, `${post.slug} social image must be 1200x630`);
     assert.equal(post.socialImage.height, 630, `${post.slug} social image must be 1200x630`);
     assert.ok(post.heroImage.alt.length > 40, `${post.slug} cover needs descriptive alt text`);
     const article = buildBlogPostJsonLd(post).find((node) => node["@type"] === "BlogPosting");
-    assert.equal(article?.articleSection, post.category);
-    assert.ok(Number(article?.wordCount) > 300);
+    assert.equal(article?.articleSection, resourceCategoryOf(post.slug).label);
+    // Resources are short walkthroughs: steps, the gap, tables and three questions.
+    assert.ok(Number(article?.wordCount) > 150, `${post.slug} has ${article?.wordCount} words`);
   }
 });
 
@@ -214,5 +222,7 @@ test("llms.txt cites a short brand-first path list", () => {
     "/blog/what-is-ai-coding-observability",
     "/blog/check-claude-team-usage",
     "/guides/claude-premium-vs-standard-seat",
+    "/guides/claude-team-usage-limits",
+    "/blog/change-claude-team-seat",
   ]);
 });

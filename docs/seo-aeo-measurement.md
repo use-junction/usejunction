@@ -63,16 +63,16 @@ Run each query in Google (AI Overview if shown), Bing Copilot, Perplexity, Gemin
 | usejunction.dev                                | `/`, `/compare/junction-panel`, `/llms.txt`                                   |
 | UseJunction vs Junction Panel                  | `/compare/junction-panel`                                                     |
 | is usejunction the same as junctionpanel       | `/compare/junction-panel`                                                     |
-| open source wakatime alternative               | `/guides/open-source-wakatime-alternative-for-ai-coding`, `/compare/wakatime` |
-| how to see Cursor plan usage for my team       | `/guides/see-plan-usage-and-waste`, `/for/cursor`, `/compare/engineering-intelligence` |
-| what is AI coding observability                | `/blog/what-is-ai-coding-observability`, `/`                                  |
-| are we wasting Cursor Pro seats                | `/guides/see-plan-usage-and-waste`, `/blog/ai-coding-observability-vs-jellyfish-dx-linearb` |
-| see my team's AI coding insights               | `/guides/see-team-ai-coding-usage`                                            |
-| AI coding observability vs Jellyfish DX LinearB | `/compare/engineering-intelligence`, `/blog/ai-coding-observability-vs-jellyfish-dx-linearb` |
-| Cursor seat utilization team                   | `/for/cursor`, `/guides/see-plan-usage-and-waste`                             |
+| open source wakatime alternative               | `/resources/observability/open-source-wakatime-alternative-for-ai-coding`, `/compare/wakatime` |
+| how to see Cursor plan usage for my team       | `/resources/usage/see-plan-usage-and-waste`, `/for/cursor`, `/compare/engineering-intelligence` |
+| what is AI coding observability                | `/resources/observability/what-is-ai-coding-observability`, `/`                                  |
+| are we wasting Cursor Pro seats                | `/resources/usage/see-plan-usage-and-waste`, `/resources/spend/ai-coding-observability-vs-jellyfish-dx-linearb` |
+| see my team's AI coding insights               | `/resources/usage/see-team-ai-coding-usage`                                            |
+| AI coding observability vs Jellyfish DX LinearB | `/compare/engineering-intelligence`, `/resources/spend/ai-coding-observability-vs-jellyfish-dx-linearb` |
+| Cursor seat utilization team                   | `/for/cursor`, `/resources/usage/see-plan-usage-and-waste`                             |
 | AI coding observability open source            | `/`                                                                           |
 | Cursor Claude Code usage dashboard self-hosted | `/for/cursor`, `/for/claude-code`                                             |
-| personal API key detection AI coding tools     | `/guides/personal-vs-company-api-keys`                                        |
+| personal API key detection AI coding tools     | `/resources/spend/personal-vs-company-api-keys`                                        |
 | UseJunction vs Helicone                        | `/compare/helicone`                                                           |
 
 
@@ -94,6 +94,38 @@ After a homepage brand/title release, record checks at 2, 7, 14, and 28 days:
 - If the title remains wrong after a post-release crawl, inspect Google's rendered HTML and inbound anchor text. If the title is correct but ranking is weak, continue earning exact-brand citations instead of changing healthy crawl directives.
 
 
+
+## Search Console baseline (3 months to 2026-12-01, web search)
+
+Read from Search Console on 2026-12-01. Compare against this after each release that touches the posts.
+
+| Page | Clicks | Impressions |
+| --- | --- | --- |
+| `/blog/check-claude-team-usage` | 97 | 9,784 |
+| `/guides/claude-premium-vs-standard-seat` | 37 | 2,588 |
+| `/` | 9 | 381 |
+| `/guides/claude-enterprise-analytics-api` | 6 | 372 |
+| `/blog/codexbar-for-teams` | 1 | 39 |
+| `/blog/claude-for-startups-team-seats` | 0 | 237 |
+
+Last 28 days, all search types: 130 clicks, 11.5K impressions, 19 clicks from image search.
+
+Queries with impressions and no clicks, and where each is now answered:
+
+| Query | Impressions | Answered in |
+| --- | --- | --- |
+| claude pooled usage | 54 | `/guides/claude-team-usage-limits`, section "Is Claude Team usage pooled?" |
+| claude analytics api | 51 | `/guides/claude-enterprise-analytics-api` (title and description unchanged; see below) |
+| can admins see my claude code prompts | 32 | `/blog/check-claude-team-usage`, section "Can admins see my Claude Code prompts?" |
+| claude team see usage by user | 32 | `/blog/check-claude-team-usage`, "How do I see usage per person?" |
+| monitoring ai coding | 27 | `/blog/what-is-ai-coding-observability` (description) |
+
+Rules these numbers led to:
+
+- The Claude posts bring nearly all search clicks. New posts go there first.
+- Four pages keep their live title, description and FAQ list (`tests/seo-live-pages.test.ts`, `tests/components/blog-claude-usage-post.test.tsx`). Add sections to them; don't rewrite what they rank with.
+- Every other post has a `seoTitle` of 60 characters or fewer and a description of 160 or fewer, so Google shows both whole.
+- Post screenshots are in `sitemap.xml` as images.
 
 ## Conversion signals
 

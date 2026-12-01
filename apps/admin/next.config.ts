@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 import { loadEnvConfig } from "@next/env";
 import path from "path";
 import { assertSecureProductionEnv } from "./lib/security/env-guard";
+import { resourceRedirects } from "./content/resources";
 
 // Load monorepo root .env (pnpm dev runs from apps/admin; Prisma needs DATABASE_URL)
 loadEnvConfig(path.join(__dirname, "../.."));
@@ -44,16 +45,8 @@ const nextConfig: NextConfig = {
             { source: "/signals", destination: "/dashboard", permanent: false },
             { source: "/signals/:path*", destination: "/dashboard", permanent: false },
           ]),
-      {
-        source: "/blog/visibility-before-control",
-        destination: "/blog/what-is-ai-coding-observability",
-        permanent: true,
-      },
-      {
-        source: "/blog/stop-wasting-ai-coding-seats",
-        destination: "/guides/see-plan-usage-and-waste",
-        permanent: true,
-      },
+      // /blog and /guides index pages now point to /resources. Posts keep their /blog/<slug> and /guides/<slug> URLs.
+      ...resourceRedirects(),
       {
         source: "/:path*",
         has: [{ type: "host", value: "www.usejunction.dev" }],

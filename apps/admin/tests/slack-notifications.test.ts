@@ -11,11 +11,14 @@ import {
 } from "../lib/notifications/slack";
 
 const originalWebhook = process.env.SLACK_WEBHOOK_URL;
+const originalAuthWebhook = process.env.SLACK_AUTH_WEBHOOK_URL;
 const originalFetch = globalThis.fetch;
 
 afterEach(() => {
   if (originalWebhook === undefined) delete process.env.SLACK_WEBHOOK_URL;
   else process.env.SLACK_WEBHOOK_URL = originalWebhook;
+  if (originalAuthWebhook === undefined) delete process.env.SLACK_AUTH_WEBHOOK_URL;
+  else process.env.SLACK_AUTH_WEBHOOK_URL = originalAuthWebhook;
   globalThis.fetch = originalFetch;
 });
 
@@ -49,6 +52,43 @@ test("isRecentSignup treats accounts created within the last minute as new", () 
   const now = Date.parse("2026-07-20T12:00:00.000Z");
   assert.equal(isRecentSignup(new Date("2026-07-20T11:59:30.000Z"), now), true);
   assert.equal(isRecentSignup(new Date("2026-07-20T11:58:00.000Z"), now), false);
+});
+
+test("sign-up and sign-in alerts go to SLACK_AUTH_WEBHOOK_URL; everything else stays on SLACK_WEBHOOK_URL", async () => {
+  process.env.SLACK_WEBHOOK_URL = "https://hooks.slack.com/services/ops";
+  process.env.SLACK_AUTH_WEBHOOK_URL = "https://hooks.slack.com/services/auth";
+  const sent: Array<{ url: string; text: string }> = [];
+  globalThis.fetch = async (url, init) => {
+    sent.push({ url: String(url), text: JSON.parse(String(init?.body)).text });
+    return new Response("ok", { status: 200 });
+  };
+
+  notifyUserSignedUp({ email: "new@example.com", method: "email" });
+  notifyUserLoggedIn({ email: "member@example.com", provider: "google" });
+  notifyTeamSeatsAdded({ organizationName: "Acme", orgId: "org_1", actorEmail: "o@example.com", emails: ["a@example.com"] });
+  notifyServerIssue({ severity: "error", scope: "billing/checkout", error: "boom" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  const urlFor = (pattern: RegExp) => sent.find((entry) => pattern.test(entry.text))?.url;
+  assert.equal(urlFor(/new@example.com/), "https://hooks.slack.com/services/auth");
+  assert.equal(urlFor(/member@example.com/), "https://hooks.slack.com/services/auth");
+  assert.equal(urlFor(/Acme/), "https://hooks.slack.com/services/ops");
+  assert.equal(urlFor(/billing\/checkout/), "https://hooks.slack.com/services/ops");
+});
+
+test("sign-up and sign-in alerts fall back to SLACK_WEBHOOK_URL when SLACK_AUTH_WEBHOOK_URL is unset", async () => {
+  process.env.SLACK_WEBHOOK_URL = "https://hooks.slack.com/services/ops";
+  delete process.env.SLACK_AUTH_WEBHOOK_URL;
+  const urls: string[] = [];
+  globalThis.fetch = async (url) => {
+    urls.push(String(url));
+    return new Response("ok", { status: 200 });
+  };
+
+  notifyUserSignedUp({ email: "new@example.com", method: "email" });
+  notifyUserLoggedIn({ email: "member@example.com", provider: "google" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(urls, ["https://hooks.slack.com/services/ops", "https://hooks.slack.com/services/ops"]);
 });
 
 test("auth, seat, and issue helpers enqueue Slack payloads without throwing", async () => {

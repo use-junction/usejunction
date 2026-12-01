@@ -1,8 +1,8 @@
 # Plan: rank #1 for "how to check my team usage on Claude admin"
 
-**Status (2026-10-20):** steps 1, 2, 3, 5, 7–11 are built (not deployed). Still open: 4 (human edit and live click-path check), 6 (deploy and indexing), 12–14 (distribution and tracking). Step 10 shipped as a guide at `/guides/claude-enterprise-analytics-api`. Steps 7–8 are guides in `apps/admin/content/guides/claude.ts`, and step 9 is `apps/admin/content/blog/claude-for-startups-team-seats.ts`. The startup program page now says the cohort is full, and the post reflects that.
+**Status (2026-10-20):** steps 1, 2, 3, 5, 7–11 are built (not deployed). Still open: 4 (human edit and live click-path check), 6 (deploy and indexing), 12–14 (distribution and tracking). Step 10 shipped as a guide at `/resources/claude/claude-enterprise-analytics-api`. Steps 7–8 are guides in `apps/admin/content/guides/claude.ts`, and step 9 is `apps/admin/content/blog/claude-for-startups-team-seats.ts`. The startup program page now says the cohort is full, and the post reflects that.
 
-Target page: `/blog/check-claude-team-usage` (draft in `apps/admin/content/blog/check-claude-team-usage.ts`).
+Target page: `/resources/claude/check-claude-team-usage` (draft in `apps/admin/content/blog/check-claude-team-usage.ts`).
 
 ## 1. What people search for (Google autocomplete, 2026-10-20)
 
@@ -57,10 +57,10 @@ Before publishing, a human edit pass is required: Dinuda reads it aloud, adds on
 6. ☐ Deploy, submit the URL in Search Console, and request indexing. Ping IndexNow (Bing feeds ChatGPT search and Copilot).
 
 **Weeks 2–3: build the cluster (what beats Larridin long term)**
-7. ☑ `/guides/claude-premium-vs-standard-seat`: the seat decision page, with the rule of thumb, a cost break-even calculator (Standard + extra usage vs Premium), and real anonymised distributions from UseJunction data.
-8. ☑ `/guides/claude-team-usage-limits`: what the 5-hour and weekly limits are, how to see your own (`/usage` in Claude Code, Settings > Usage), and how to see everyone's.
-9. ☑ `/blog/claude-for-startups-team-seats`: you got 5 free Premium seats; what to track during the year so renewal isn't a guess. Check the program's current status (reportedly paused Oct 9) before writing.
-10. ☑ `/guides/claude-enterprise-analytics-api`: covers the "claude analytics api" queries and points Team users to the alternative.
+7. ☑ `/resources/claude/claude-premium-vs-standard-seat`: the seat decision page, with the rule of thumb, a cost break-even calculator (Standard + extra usage vs Premium), and real anonymised distributions from UseJunction data.
+8. ☑ `/resources/claude/claude-team-usage-limits`: what the 5-hour and weekly limits are, how to see your own (`/usage` in Claude Code, Settings > Usage), and how to see everyone's.
+9. ☑ `/resources/claude/claude-for-startups-team-seats`: you got 5 free Premium seats; what to track during the year so renewal isn't a guess. Check the program's current status (reportedly paused Oct 9) before writing.
+10. ☑ `/resources/claude/claude-enterprise-analytics-api`: covers the "claude analytics api" queries and points Team users to the alternative.
 11. ☑ Link all five pages to each other, and add them to the homepage/solutions nav for Claude.
 
 **Ongoing: distribution and freshness**

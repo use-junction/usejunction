@@ -6,6 +6,7 @@ export const DINUDA_YAGGAHAVITA: Author = {
   role: "Founder of UseJunction",
   bio: "Dinuda is building UseJunction, an open-source observability layer for the AI coding tools, models, and plans engineering teams already use. His work focuses on making fragmented AI systems visible without turning operational data into developer surveillance.",
   initials: "DY",
+  image: "/authors/dinuda-yaggahavita.webp",
   path: "/authors/dinuda-yaggahavita",
   links: [
     { label: "GitHub", href: "https://github.com/Dinuda" },

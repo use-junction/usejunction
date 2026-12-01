@@ -14,6 +14,7 @@ import { formatUserCode, normalizeUserCode } from "@/lib/device-auth-code";
 import { userFacingError } from "@/lib/errors/user-facing";
 import type { CollectionNoticeCopy } from "@/lib/privacy/collection-notice";
 import { cn } from "@/lib/utils";
+import { capturePostHogEvent } from "@/lib/posthog/client";
 
 type Session = { user?: { id?: string; email?: string | null } };
 
@@ -215,6 +216,8 @@ function Approve({
         );
         return;
       }
+      // Last step of the blog funnel: post view → CTA click → sign up → agent connected.
+      if (decision === "approve") capturePostHogEvent("agent_connected", { os: request.device.os });
       onDone(decision === "approve" ? "connected" : "refused");
     } catch {
       setError("Could not reach UseJunction. Check your connection and try again.");
