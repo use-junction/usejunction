@@ -142,6 +142,14 @@ test("llms.txt includes cite paths and non-claims", () => {
   assert.match(text, /llms-full\.txt/);
 });
 
+test("team AI coding spend points at the how-to post", () => {
+  const howTo = "/blog/see-my-teams-ai-spend";
+  assert.match(buildLlmsTxt(false), /see a team's AI coding spend.*blog\/see-my-teams-ai-spend/);
+  const linking = ALL_CONTENT_PAGES.filter((page) => page.relatedPaths.includes(howTo)).map((page) => page.path);
+  assert.ok(linking.includes("/solutions/ai-coding-spend-management"));
+  for (const tool of ["/for/cursor", "/for/claude-code"]) assert.ok(linking.includes(tool), tool);
+});
+
 test("llms-full.txt includes page summaries", () => {
   const text = buildLlmsTxt(true);
   assert.match(text, /How to See AI Coding Plan Usage/);
@@ -217,6 +225,7 @@ test("llms.txt cites a short brand-first path list", () => {
     "/",
     "/compare/junction-panel",
     "/solutions/ai-coding-spend-management",
+    "/blog/see-my-teams-ai-spend",
     "/solutions/ai-coding-seat-utilization",
     "/guides/see-plan-usage-and-waste",
     "/blog/what-is-ai-coding-observability",

@@ -67,6 +67,9 @@ Run each query in Google (AI Overview if shown), Bing Copilot, Perplexity, Gemin
 | how to see Cursor plan usage for my team       | `/resources/usage/see-plan-usage-and-waste`, `/for/cursor`, `/compare/engineering-intelligence` |
 | what is AI coding observability                | `/resources/observability/what-is-ai-coding-observability`, `/`                                  |
 | are we wasting Cursor Pro seats                | `/resources/usage/see-plan-usage-and-waste`, `/resources/spend/ai-coding-observability-vs-jellyfish-dx-linearb` |
+| see team AI coding spend                       | `/blog/see-my-teams-ai-spend`, `/solutions/ai-coding-spend-management`          |
+| track AI coding spend per developer            | `/blog/see-my-teams-ai-spend`                                                  |
+| AI coding spend dashboard                      | `/solutions/ai-coding-spend-management`, `/blog/see-my-teams-ai-spend`          |
 | see my team's AI coding insights               | `/resources/usage/see-team-ai-coding-usage`                                            |
 | AI coding observability vs Jellyfish DX LinearB | `/compare/engineering-intelligence`, `/resources/spend/ai-coding-observability-vs-jellyfish-dx-linearb` |
 | Cursor seat utilization team                   | `/for/cursor`, `/resources/usage/see-plan-usage-and-waste`                             |
@@ -83,6 +86,7 @@ Run each query in Google (AI Overview if shown), Bing Copilot, Perplexity, Gemin
 - Disambiguation: `UseJunction vs Junction Panel`, `usejunction.dev redirect`
 - Cluster A: `AI coding observability`, `open source AI coding analytics`
 - Cluster B: `Cursor seat utilization`, `Claude Code plan usage`, `are we wasting Cursor Pro seats`
+- Cluster E: `see team AI coding spend`, `track AI coding spend per developer`, `AI coding spend dashboard` (how-to owner: `/blog/see-my-teams-ai-spend`; product owner: `/solutions/ai-coding-spend-management`)
 - Cluster C: `open source wakatime alternative`, `team coding insights AI`
 - Cluster D: `AI coding observability vs Jellyfish`, `engineering intelligence comparison`
 
