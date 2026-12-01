@@ -194,6 +194,7 @@ See [saas-billing-lemon.md](./saas-billing-lemon.md):
 ### Optional ops / SEO
 
 - `SLACK_WEBHOOK_URL`, `SALES_NOTIFICATION_TO`
+- `SLACK_AUTH_WEBHOOK_URL`: sends sign-up and sign-in alerts to their own Slack channel; when unset they go to `SLACK_WEBHOOK_URL`
 - `INDEXNOW_KEY`, `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION`, `NEXT_PUBLIC_TWITTER_HANDLE`
 - GitHub App: `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_PRIVATE_KEY`, and `GITHUB_APP_OWNER_ORG` when an organization owns the App (usejunction.dev: App `use-junction`, ID `5493374`, owned by the `use-junction` org). Full setup: [Hosting → Connect GitHub](hosting.md#connect-github-work--spend).
   - Repository permissions required for Work & spend: **Pull requests: read**, **Contents: read**, **Issues: read** (Metadata is already granted). Organization installs also need **Members: read** for author matching and **Organization Projects: read** for selected Projects. Missing Projects permission affects only Project enrichment, not repository sync. Existing installations must approve newly requested permissions once (orgs: `github.com/organizations/{org}/settings/installations/{id}/permissions/update`; personal: `github.com/settings/installations/{id}/permissions/update`). Personal installs skip Members and cannot use organization Projects.

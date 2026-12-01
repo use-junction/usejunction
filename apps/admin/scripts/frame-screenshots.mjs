@@ -9,11 +9,13 @@
 //   crop:      [x, y, w, h]            keep only this area
 //   blur:      [[x, y, w, h], ...]     blur emails, names, org ids
 //   highlight: [{ box: [x, y, w, h], label?: "Export spend report", below?: true, labelAt?: [x, y] }]
-//              yellow box + label; label sits above the box, below it with `below`, or at `labelAt` (raw px)
-//   frame:     "window" | "bare"       macOS-style window chrome, or just a rounded card
+//              thin yellow outline, 2px at the output width. An optional label sits above the box,
+//              below it with `below`, or at `labelAt` (raw px). Prefer no label: say it in the text.
+//   frame:     "window" | "bare" | "none"   macOS-style window chrome, a rounded card, or the crop as it is
 //   backdrop:  "teal" | "yellow" | "paper" | "none"
 //   width:     output CSS width in px (rendered at 2x). Default 1200.
 //   title:     text in the window title bar
+//   src:       raw file name when it differs from `name` (several crops of one screenshot)
 
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
@@ -41,22 +43,88 @@ const BACKDROPS = {
   none: "transparent",
 };
 
+// Each post's card on /resources: a 16:10 crop (raw px) of one of its screenshots, 720x450 on disk.
+const CARD = { frame: "none", backdrop: "none", width: 360 };
+
+const nw = (name, src, crop) => ({ name, src: `../_northwind/${src}`, frame: "none", backdrop: "none", width: 752, crop });
+const card = (src, crop) => ({ name: "card", src: `../_northwind/${src}`, ...CARD, crop });
+
 // Fill this in as screenshots arrive. Key = slug folder under blog-src/.
 const SHOTS = {
+  // Plain crops, no frame, no labels: each is drawn at the width it is shown at so the UI text stays readable.
+  // At most one thin outline, on the thing to click. Claude shots are 2880-wide renders of a Team org
+  // (Owner view), anonymised at capture time.
   "check-claude-team-usage": [
-    { name: "claude-account-menu", title: "claude.ai", crop: [0, 700, 1500, 1100], backdrop: "yellow", width: 900,
-      highlight: [{ box: [20, 1722, 420, 64], label: "1. Click your initials", labelAt: [620, 1716] }, { box: [40, 1132, 490, 64], label: "2. Analytics", labelAt: [760, 1128] }] },
-    // claude.ai Analytics, Team plan, Owner view. 2880-wide renders; org and members anonymised at capture time.
-    { name: "claude-analytics-overview", title: "claude.ai / analytics", crop: [0, 0, 2880, 2200], backdrop: "paper", width: 1400,
-      highlight: [{ box: [728, 528, 578, 242], label: "Active members vs seats" }, { box: [1641, 1705, 885, 363], label: "Members, by chats", below: true }] },
-    { name: "claude-code-analytics", title: "claude.ai / analytics / claude-code", crop: [0, 0, 2880, 2450], backdrop: "teal", width: 1400,
-      highlight: [{ box: [200, 500, 440, 70], label: "Claude Code page" }, { box: [2300, 1712, 180, 70], label: "Export all users (CSV)" }] },
-    // 2880x1800 renders of the live dashboard (team and people already anonymised at capture time).
-    { name: "uj-claude-limits", title: "usejunction.dev / cost / claude", crop: [0, 0, 2880, 1900], backdrop: "teal", width: 1400,
-      highlight: [{ box: [600, 1148, 330, 50], label: "Seat type", below: true }, { box: [1110, 1110, 820, 70], label: "Weekly limit, right now" }] },
-    { name: "uj-people", title: "usejunction.dev / people", crop: [0, 0, 2880, 1800], backdrop: "paper", width: 1400 },
-    { name: "uj-tool-accounts", title: "usejunction.dev / tool accounts", crop: [0, 0, 2880, 1800], backdrop: "yellow", width: 1400,
-      highlight: [{ box: [1370, 630, 700, 220], label: "Personal logins the company also pays a seat for" }] },
+    { name: "menu-analytics", src: "claude-account-menu", frame: "none", backdrop: "none", width: 272, crop: [0, 780, 680, 1020],
+      highlight: [{ box: [26, 1134, 508, 60] }] },
+    { name: "analytics-overview", src: "claude-analytics-overview", frame: "none", backdrop: "none", width: 752, crop: [170, 420, 2400, 1680] },
+    { name: "claude-code-export", src: "claude-code-analytics", frame: "none", backdrop: "none", width: 752, crop: [690, 1630, 1880, 830],
+      highlight: [{ box: [2302, 1714, 176, 66] }] },
+    // 2880x1960 render of the live dashboard (team and people anonymised at capture time).
+    { name: "usejunction-limits", src: "uj-claude-limits", frame: "none", backdrop: "none", width: 752, crop: [547, 432, 2304, 1440] },
+    { name: "card", src: "claude-analytics-overview", ...CARD, crop: [170, 420, 1680, 1050] },
+  ],
+  // The other Claude posts reuse the screenshots above and only need their own card.
+  "claude-for-startups-team-seats": [{ name: "card", src: "../check-claude-team-usage/claude-analytics-overview", ...CARD, crop: [800, 1000, 1760, 1100] }],
+  "claude-premium-vs-standard-seat": [{ name: "card", src: "../check-claude-team-usage/uj-claude-limits", ...CARD, crop: [547, 432, 1440, 900] }],
+  // Claude admin of a real Team org (Owner view), 1440x900 @2x, names, emails, domain and seat counts relabelled to
+  // Northwind Labs in the page before capture. Nothing was saved: the seat menu was closed with Escape, the seat form cancelled.
+  "change-claude-team-seat": [
+    { name: "members-seat-type", src: "claude-members", frame: "none", backdrop: "none", width: 752, crop: [660, 40, 2160, 1000],
+      highlight: [{ box: [2424, 628, 216, 66] }] },
+    { name: "seat-type-menu", src: "claude-seat-dropdown", frame: "none", backdrop: "none", width: 752, crop: [660, 600, 2160, 440] },
+    { name: "add-seats", src: "claude-add-seats", frame: "none", backdrop: "none", width: 520, crop: [920, 540, 1040, 720],
+      highlight: [{ box: [1532, 872, 64, 64] }] },
+    { name: "card", src: "claude-members", ...CARD, crop: [680, 230, 1680, 1050] },
+  ],
+  "claude-for-startups-seat-setup": [
+    { name: "billing-promo", src: "../change-claude-team-seat/claude-billing-promo", frame: "none", backdrop: "none", width: 752, crop: [760, 120, 1960, 480],
+      highlight: [{ box: [783, 169, 1922, 140] }] },
+    { name: "card", src: "../change-claude-team-seat/claude-billing-promo", ...CARD, crop: [760, 120, 1120, 700] },
+    // Taller crop for the share image only. Stops above the Payment section.
+    { name: "billing-social", src: "../change-claude-team-seat/claude-billing-promo", frame: "none", backdrop: "none", width: 752, crop: [760, 120, 1960, 820],
+      highlight: [{ box: [783, 169, 1922, 140] }] },
+  ],
+  "claude-team-usage-limits": [{ name: "card", src: "../check-claude-team-usage/uj-claude-limits", ...CARD, crop: [547, 860, 1440, 900] }],
+  "claude-enterprise-analytics-api": [{ name: "card", src: "../check-claude-team-usage/claude-code-analytics", ...CARD, crop: [690, 1560, 1880, 1175] }],
+
+  // Dashboard screens of the example team, from scripts/seed-demo-northwind.ts, captured at 1440x900 @2x into
+  // blog-src/_northwind/. The sidebar is cut off (x < 565) so the page itself fills the column.
+  "codexbar-for-teams": [
+    nw("people", "people", [565, 150, 2256, 1500]),
+    nw("limits", "claude", [565, 460, 2256, 1380]),
+    nw("fleet", "fleet", [565, 660, 2256, 1420]),
+    card("claude", [565, 460, 1280, 800]),
+  ],
+  "see-plan-usage-and-waste": [
+    nw("overview", "overview", [565, 560, 2256, 760]),
+    nw("people", "people", [565, 500, 2256, 1520]),
+    nw("cost", "cost", [565, 470, 2256, 1720]),
+    card("overview", [565, 560, 1280, 800]),
+  ],
+  "see-team-ai-coding-usage": [
+    nw("usage", "usage", [565, 1200, 2256, 1170]),
+    nw("adoption", "adoption", [565, 500, 2256, 1520]),
+    nw("person", "person-priya", [565, 220, 2256, 1730]),
+    card("usage", [565, 1200, 1280, 800]),
+  ],
+  "see-my-teams-ai-spend": [nw("cost", "cost", [565, 470, 2256, 1720]), card("cost", [565, 470, 1280, 800])],
+  "ai-coding-observability-vs-jellyfish-dx-linearb": [
+    nw("overview", "overview", [565, 560, 2256, 760]),
+    nw("people", "people", [565, 500, 2256, 1520]),
+    card("cost", [565, 1150, 1280, 800]),
+  ],
+  "personal-vs-company-api-keys": [nw("tool-accounts", "tool-accounts", [565, 290, 2256, 1300]), card("tool-accounts", [565, 380, 1280, 800])],
+  "what-is-ai-coding-observability": [
+    nw("cost", "cost", [565, 470, 2256, 1720]),
+    nw("adoption", "adoption", [565, 500, 2256, 1520]),
+    nw("overview", "overview", [565, 560, 2256, 760]),
+    card("adoption", [565, 500, 1280, 800]),
+  ],
+  "open-source-wakatime-alternative-for-ai-coding": [
+    nw("fleet", "fleet", [565, 660, 2256, 1420]),
+    nw("usage", "usage", [565, 1200, 2256, 1170]),
+    card("fleet", [565, 660, 1280, 800]),
   ],
   // "check-claude-team-usage": [
   //   { name: "claude-analytics-menu", title: "claude.ai", crop: [0, 0, 1440, 900], blur: [[1200, 20, 200, 30]],
@@ -73,6 +141,10 @@ function html(shot, src) {
   const backdrop = BACKDROPS[shot.backdrop ?? "teal"];
   const padded = (shot.backdrop ?? "teal") !== "none";
   const width = shot.width ?? 1200;
+  const card = shot.frame === "none"
+    ? "background: #fff;"
+    : `background: #fff; border-radius: 12px; overflow: hidden; border: 1px solid ${C.ink}22;
+      box-shadow: 0 30px 60px -20px rgba(17,18,16,.45), 0 12px 24px -12px rgba(17,18,16,.3);`;
   const chrome =
     (shot.frame ?? "window") === "window"
       ? `<div class="bar"><i></i><i></i><i></i><span>${shot.title ?? ""}</span></div>`
@@ -81,8 +153,7 @@ function html(shot, src) {
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { background: transparent; font-family: "Avenir Next", Helvetica, sans-serif; }
     #stage { width: ${width}px; padding: ${padded ? "56px 64px" : "0"}; background: ${backdrop}; border-radius: ${padded ? 20 : 0}px; display: inline-block; }
-    .card { background: #fff; border-radius: 12px; overflow: hidden; border: 1px solid ${C.ink}22;
-      box-shadow: 0 30px 60px -20px rgba(17,18,16,.45), 0 12px 24px -12px rgba(17,18,16,.3); }
+    .card { ${card} }
     .bar { height: 34px; display: flex; align-items: center; gap: 7px; padding: 0 14px; background: #f6f6f3; border-bottom: 1px solid ${C.ink}14; }
     .bar i { width: 11px; height: 11px; border-radius: 50%; background: #d9d8d0; }
     .bar i:nth-child(1) { background: #ec6a5e; } .bar i:nth-child(2) { background: #f4bf4f; } .bar i:nth-child(3) { background: #61c554; }
@@ -107,11 +178,11 @@ function html(shot, src) {
       }
       const scale = cw / 1000;
       for (const { box: [x, y, w, h], label, below, labelAt } of shot.highlight ?? []) {
-        ctx.lineWidth = Math.max(3, 4 * scale);
+        // Flat and thin: 2px at the width the image is shown at, no glow.
+        const px = cw / ${width};
+        ctx.lineWidth = 2 * px;
         ctx.strokeStyle = "${C.yellow}";
-        ctx.shadowColor = "rgba(17,18,16,.35)"; ctx.shadowBlur = 6 * scale;
-        ctx.beginPath(); ctx.roundRect(x - cx - 4, y - cy - 4, w + 8, h + 8, 8 * scale); ctx.stroke();
-        ctx.shadowBlur = 0;
+        ctx.beginPath(); ctx.roundRect(x - cx, y - cy, w, h, 5 * px); ctx.stroke();
         if (label) {
           const size = Math.round(Math.max(14, 17 * scale));
           ctx.font = "700 " + size + "px 'Avenir Next', Helvetica, sans-serif";
@@ -140,7 +211,7 @@ let count = 0;
 for (const [slug, shots] of Object.entries(SHOTS)) {
   for (const shot of shots) {
     if (filter && !slug.includes(filter) && !shot.name.includes(filter)) continue;
-    const raw = ["png", "jpg", "jpeg"].map((ext) => join(srcRoot, slug, `${shot.name}.${ext}`)).find(existsSync);
+    const raw = ["png", "jpg", "jpeg"].map((ext) => join(srcRoot, slug, `${shot.src ?? shot.name}.${ext}`)).find(existsSync);
     if (!raw) {
       console.warn(`missing ${slug}/${shot.name}.png in blog-src/`);
       continue;

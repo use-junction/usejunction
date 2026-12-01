@@ -27,7 +27,7 @@ export function contentPageMetadata(page: ContentPage): Metadata {
       description: page.description,
       url,
       siteName: siteConfig.name,
-      type: page.kind === "blog" ? "article" : "website",
+      type: "website",
       locale: "en_US",
       images: [siteOgImage],
     },
@@ -79,7 +79,8 @@ export function blogPostMetadata(post: BlogPost): Metadata {
     alt: post.socialImage.alt,
   };
   return {
-    title: post.title,
+    // The search title as written: no brand suffix, which would push it past what Google shows.
+    title: post.seoTitle ? { absolute: post.seoTitle } : post.title,
     description: post.description,
     keywords: [post.primaryKeyword, ...(post.secondaryKeywords ?? []), ...post.topics],
     authors: [{ name: post.author.name, url: absoluteUrl(post.author.path) }],

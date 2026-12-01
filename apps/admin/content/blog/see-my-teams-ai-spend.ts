@@ -1,45 +1,27 @@
 import { DINUDA_YAGGAHAVITA } from "@/content/authors";
+import { SOLO_COMMAND, cardImage, shot, signUp, socialImage, text } from "@/content/blog/shared";
 import type { BlogPost } from "@/content/types";
+import { siteConfig } from "@/lib/public/config";
 
-const text = (value: string, strong = false) => ({ text: value, strong });
-const link = (value: string, href: string, strong = false) => ({ text: value, href, strong });
+const slug = "see-my-teams-ai-spend";
 
 const images = {
-  hero: {
-    src: "/blog/see-my-teams-ai-spend/cover.webp",
-    alt: "Bar chart of an example team's monthly AI coding spend split by tool — Cursor, Claude Code, Codex, Copilot, and idle seats — with options to view by developer, team, or model",
-    width: 1200,
-    height: 630,
-  },
-  dashboard: {
-    src: "/blog/what-is-ai-coding-observability/usejunction-dashboard.webp",
-    alt: "UseJunction dashboard showing AI coding spend, usage, and plan utilization for a whole team",
-    width: 1400,
-    height: 842,
-  },
-  social: {
-    src: "/blog/see-my-teams-ai-spend/social.png",
-    alt: "How to see your team's AI spend — by tool, developer, team, and model",
-    width: 1200,
-    height: 630,
-  },
-} as const;
+  cost: shot(slug, "cost", "UseJunction Cost page for Northwind Labs: this month's AI coding spend by tool, split into seats and usage, with idle seats marked", 752, 573),
+};
 
 export const SEE_MY_TEAMS_AI_SPEND_POST: BlogPost = {
-  slug: "see-my-teams-ai-spend",
+  slug,
   path: "/blog/see-my-teams-ai-spend",
-  category: "AI Spend",
   title: "How to See Your Team’s AI Spend: Cursor, Claude Code, Codex, and Copilot in One View",
+  // No seoTitle: this page gets search traffic with its live title and description, so both stay (tests/seo-live-pages.test.ts).
   description:
     "AI coding costs are spread across seats, usage-based plans, and personal accounts. Here is how to see what your team spends, who it goes to, and what is being wasted.",
   answer:
-    "To see your team’s AI spend, list every AI coding tool you pay for, split the cost into seats and usage-based charges, then match each against real usage per developer. Vendor dashboards each show one tool. To see all of them together, enroll developer devices with a local agent, as UseJunction does, so cost, plan utilization, and idle seats appear in one dashboard by tool, developer, team, and model.",
+    "To see your team’s AI spend, list every AI coding tool you pay for, split each bill into seat charges and usage charges, and match every line to a person and their actual use. You can do it in a spreadsheet, but it’s stale by next month and misses anyone on a personal plan. UseJunction keeps the same view up to date from each developer’s laptop: spend by tool, person and model, with idle seats marked.",
   takeaways: [
-    "AI coding spend is spread across seats, usage-based billing, and personal accounts, so no single invoice shows the total.",
-    "Start with an inventory: every tool, every plan, and whether it is billed per seat or per use.",
-    "A seat count is not usage. Compare what you pay for to what each developer actually uses.",
-    "Usage-based charges need attribution by developer, team, and model, or the bill is impossible to explain.",
-    "Check coverage first, so a laptop that never reported is not mistaken for a developer who uses nothing.",
+    "No single invoice shows AI coding spend: it’s split across seats, usage charges and personal accounts.",
+    "Split each bill into seats and usage before comparing anything.",
+    "Match spend to people and their real use, and mark anyone you can’t see.",
   ],
   primaryKeyword: "see my team's AI spend",
   secondaryKeywords: [
@@ -50,21 +32,99 @@ export const SEE_MY_TEAMS_AI_SPEND_POST: BlogPost = {
     "AI coding tool cost monitoring",
     "AI spend dashboard",
   ],
-  topics: ["AI spend", "Cursor", "Claude Code", "Codex", "Copilot", "Cost visibility"],
+  topics: ["AI spend", "Cursor", "Claude Code", "Codex", "Copilot"],
   publishedAt: "2026-10-03",
-  updatedAt: "2026-10-03",
-  readingMinutes: 7,
+  updatedAt: "2026-12-01",
+  readingMinutes: 4,
   author: DINUDA_YAGGAHAVITA,
-  heroImage: images.hero,
-  socialImage: images.social,
+  heroImage: images.cost,
+  socialImage: socialImage(slug, "How to see your team's AI spend across Cursor, Claude Code, Codex and Copilot"),
+  card: cardImage(slug, "AI coding spend by tool, seats and usage"),
   relatedPaths: [
-    "/solutions/ai-coding-spend-management",
-    "/solutions/ai-coding-seat-utilization",
     "/guides/see-plan-usage-and-waste",
-    "/guides/see-team-ai-coding-usage",
     "/guides/personal-vs-company-api-keys",
-    "/compare/codexbar",
+    "/solutions/ai-coding-spend-management",
   ],
+  steps: {
+    // The live post's question heading; it ranks with it.
+    title: "How do you see your team’s AI spend by hand?",
+    items: [
+      {
+        id: "list-tools",
+        title: "List every tool",
+        body: [text("Every invoice, plus card statements for personal plans that get expensed back.")],
+      },
+      {
+        id: "split",
+        title: "Split seats from usage",
+        body: [text("Seats are flat. Usage charges move with agent runs. Keep them in separate columns.")],
+      },
+      {
+        id: "per-person",
+        title: "Put a name on every line",
+        body: [text("One row per person per tool: cost, and when they last used it. Anyone you can’t find goes in its own column.")],
+      },
+    ],
+  },
+  conversion: {
+    gap: {
+      title: "The sheet is out of date next month.",
+      body: [text("And it still misses personal plans. UseJunction keeps it current: spend by tool, person and model, with idle seats marked.")],
+      image: images.cost,
+    },
+    team: signUp("See my team’s spend"),
+    command: SOLO_COMMAND,
+    emailInstallLink: true,
+  },
+  cta: {
+    title: "See every AI coding bill, per person.",
+    primary: { label: "See my team’s spend", href: siteConfig.signupUrl },
+  },
+  // Below the decision table: the sections the live post has ranked with since October, same questions as headings.
+  blocks: [
+    { type: "heading", text: "What should you do once you can see it?" },
+    {
+      type: "table",
+      caption: "What to do about each spend finding",
+      captionHidden: true,
+      columns: ["What you see", "Do"],
+      rows: [
+        ["A seat with no use in 30 days", "Reclaim it before the renewal date"],
+        ["Someone at the limit every week", "Move them to a bigger plan"],
+        ["Someone never past half their plan", "Move them to a smaller one"],
+        ["A personal plan used for work", "Bring them onto the company plan"],
+      ],
+    },
+    { type: "heading", text: "Why is AI coding spend so hard to see?" },
+    {
+      type: "list",
+      items: [
+        [text("Every vendor bills separately. ", true), text("There is no combined invoice, and each dashboard shows only its own product.")],
+        [text("Seats and usage are mixed. ", true), text("Some tools charge a flat seat price, some charge per token or request, and many do both.")],
+        [text("Admin APIs are uneven. ", true), text("Team-wide usage data is often limited to higher plans.")],
+        [text("Personal accounts are invisible. ", true), text("A developer on their own Claude or ChatGPT plan never shows up on a company invoice.")],
+        [text("Agent workflows change the math. ", true), text("A long agent run can cost far more than autocomplete, and a seat price hides that until the bill arrives.")],
+      ],
+    },
+    { type: "heading", text: "What should you measure?" },
+    {
+      type: "list",
+      items: [
+        [text("Total spend by tool. ", true), text("Seats plus usage charges, per month, for every product.")],
+        [text("Spend by developer and team. ", true), text("Where the money concentrates, and whether that matches where the work is.")],
+        [text("Seat utilization. ", true), text("Paid seats compared to seats with real activity this billing cycle.")],
+        [text("Coverage. ", true), text("How many developers you can actually see. Missing data looks exactly like zero usage.")],
+      ],
+    },
+    { type: "heading", text: "How do you see AI spend across every tool automatically?" },
+    {
+      type: "paragraph",
+      content: [
+        text("A small agent on each developer’s macOS or Windows laptop reports usage signals, and a dashboard rolls them up by tool, developer, team and model, with plan cycles and idle seats alongside. It reads usage signals only: no prompts, source code, keystrokes, screenshots or traffic interception."),
+      ],
+    },
+  ],
+  // The six questions on the live post, same order and wording.
   faq: [
     {
       question: "How do I see how much my team spends on AI coding tools?",
@@ -95,123 +155,6 @@ export const SEE_MY_TEAMS_AI_SPEND_POST: BlogPost = {
       question: "Can I self-host an AI spend dashboard?",
       answer:
         "Yes. UseJunction is open source and self-hostable under the UseJunction Community License, or you can use the managed version at usejunction.dev.",
-    },
-  ],
-  blocks: [
-    {
-      type: "paragraph",
-      content: [
-        text("Finance forwards you the invoices and asks a simple question: "),
-        text("“What are we actually paying for AI coding, and who is using it?”", true),
-      ],
-    },
-    {
-      type: "paragraph",
-      content: [
-        text("Most engineering leads cannot answer that in under a day. The answer is spread across Cursor, Claude Code, Codex, Copilot, and whatever developers bought on their own cards. This post shows how to put it together, what to look for, and how to make it a thing you check, not a thing you rebuild before every renewal."),
-      ],
-    },
-    { type: "heading", text: "Why is AI coding spend so hard to see?" },
-    {
-      type: "list",
-      items: [
-        [text("Every vendor bills separately. ", true), text("There is no combined invoice, and each dashboard shows only its own product.")],
-        [text("Seats and usage are mixed. ", true), text("Some tools charge a flat seat price, some charge per token or request, and many do both.")],
-        [text("Admin APIs are uneven. ", true), text("Team-wide usage data is often limited to higher plans.")],
-        [text("Personal accounts are invisible. ", true), text("A developer on their own Claude or ChatGPT plan never shows up on a company invoice.")],
-        [text("Agent workflows change the math. ", true), text("A long agent run can cost far more than autocomplete, and a seat price hides that until the bill arrives.")],
-      ],
-    },
-    { type: "heading", text: "What should you measure?" },
-    {
-      type: "paragraph",
-      content: [text("Four numbers answer most spend questions. Get these before you build anything else:")],
-    },
-    {
-      type: "list",
-      items: [
-        [text("Total spend by tool. ", true), text("Seats plus usage charges, per month, for every product.")],
-        [text("Spend by developer and team. ", true), text("Where the money concentrates, and whether that matches where the work is.")],
-        [text("Seat utilization. ", true), text("Paid seats compared to seats with real activity this billing cycle.")],
-        [text("Coverage. ", true), text("How many developers you can actually see. Missing data looks exactly like zero usage.")],
-      ],
-    },
-    { type: "heading", text: "How do you see your team’s AI spend by hand?" },
-    {
-      type: "paragraph",
-      content: [text("If you want to start today with no new tool, this works for a small team:")],
-    },
-    {
-      type: "list",
-      items: [
-        [text("1. List every tool. ", true), text("Ask each developer, then check card statements for personal subscriptions expensed back.")],
-        [text("2. Export each invoice. ", true), text("Split the lines into seats and usage-based charges.")],
-        [text("3. Pull usage per user. ", true), text("Use each vendor’s admin view where it exists.")],
-        [text("4. Put it in one sheet. ", true), text("One row per developer per tool, with cost and last activity.")],
-        [text("5. Mark the gaps. ", true), text("Anyone you could not find data for goes in a separate column.")],
-      ],
-    },
-    {
-      type: "paragraph",
-      content: [
-        text("It works, but it is a one-off. By next month it is stale, and the developers on personal accounts are still missing. See the "),
-        link("plan usage and waste guide", "/guides/see-plan-usage-and-waste"),
-        text(" for how to read the results."),
-      ],
-    },
-    { type: "heading", text: "How do you see AI spend across every tool automatically?" },
-    { type: "image", image: images.dashboard },
-    {
-      type: "paragraph",
-      content: [
-        link("UseJunction", "https://usejunction.dev", true),
-        text(" is open-source AI coding observability for teams. A lightweight local agent on each developer’s macOS or Windows laptop reports usage signals, and an admin dashboard rolls them up."),
-      ],
-    },
-    {
-      type: "list",
-      items: [
-        [text("Deploy the dashboard. ", true), text("Use the managed version or self-host it.")],
-        [text("Enroll devices. ", true), text("Developers run a one-line install.")],
-        [text("Choose what is collected. ", true), text("Collection is opt-in per provider account.")],
-        [text("See spend your way. ", true), text("By tool, developer, team, or model, with plan cycles and idle seats alongside.")],
-      ],
-    },
-    {
-      type: "paragraph",
-      content: [
-        text("It reads usage signals only. No prompts, source code, keystrokes, screenshots, or traffic interception. Work-detail collection is optional and can be turned off per person or team."),
-      ],
-    },
-    { type: "heading", text: "What should you do once you can see it?" },
-    {
-      type: "list",
-      items: [
-        [text("Reclaim idle seats ", true), text("before the renewal date, not after.")],
-        [text("Move heavy users to the right plan. ", true), text("Developers who hit limits every week are asking for a bigger plan; those who never get close can drop one.")],
-        [text("Bring personal accounts in. ", true), text("See the "), link("personal vs company keys guide", "/guides/personal-vs-company-api-keys"), text(".")],
-        [text("Set a monthly review. ", true), text("Fifteen minutes on the dashboard beats a quarterly scramble.")],
-        [text("Add policy last. ", true), text("Controls work better once you know what you are controlling.")],
-      ],
-    },
-    {
-      type: "quote",
-      content: [
-        text("You cannot cut a bill you cannot explain. Start by seeing it, per tool and per person, before you decide what to change.", true),
-      ],
-    },
-    { type: "heading", text: "How do I get started?" },
-    {
-      type: "paragraph",
-      content: [
-        text("Pilot with one team first. "),
-        link("Sign up", "/signup", true),
-        text(" for the managed version or "),
-        link("self-host from GitHub", "https://github.com/use-junction/usejunction"),
-        text(". For the full picture of how this fits into spend management, see "),
-        link("AI coding spend management", "/solutions/ai-coding-spend-management"),
-        text("."),
-      ],
     },
   ],
 };

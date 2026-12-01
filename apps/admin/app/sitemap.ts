@@ -8,5 +8,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     lastModified: entry.lastModified,
     changeFrequency: entry.changeFrequency,
     priority: entry.priority,
+    ...(entry.images?.length ? { images: entry.images.map((src) => absoluteUrl(src)) } : {}),
   }));
 }

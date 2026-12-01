@@ -1,25 +1,25 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BlogArticle } from "@/components/public/blog-article";
-import { BLOG_POSTS, getBlogPostBySlug } from "@/content/blog";
+import { findResource, resourceParams } from "@/content/resource-items";
 import { blogPostMetadata } from "@/lib/public/seo-metadata";
 
 type Props = { params: Promise<{ slug: string }> };
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
-  return BLOG_POSTS.map((post) => ({ slug: post.slug }));
+  return resourceParams("blog");
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
-  const post = getBlogPostBySlug(slug);
-  if (!post) return {};
-  return blogPostMetadata(post);
+  const post = findResource("blog", (await params).slug);
+  return post ? blogPostMetadata(post) : {};
 }
 
-export default async function BlogPostPage({ params }: Props) {
-  const { slug } = await params;
-  const post = getBlogPostBySlug(slug);
+/** Posts keep the URL they were published at; /resources is only the index (content/resources.ts). */
+export default async function ResourcePage({ params }: Props) {
+  const post = findResource("blog", (await params).slug);
   if (!post) notFound();
   return <BlogArticle post={post} />;
 }

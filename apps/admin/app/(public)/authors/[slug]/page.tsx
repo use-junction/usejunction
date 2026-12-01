@@ -5,6 +5,7 @@ import { ArrowUpRight } from "lucide-react";
 import { AUTHORS, getAuthorBySlug } from "@/content/authors";
 import { BLOG_POSTS } from "@/content/blog";
 import { absoluteUrl } from "@/lib/public/site-url";
+import { AuthorAvatar } from "@/components/public/author-avatar";
 import { Breadcrumbs } from "@/components/public/breadcrumbs";
 import { SiteFooter } from "@/components/public/site-footer";
 
@@ -21,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${author.name}, ${author.role}`,
     description: author.bio,
     alternates: { canonical: absoluteUrl(author.path) },
-    openGraph: { title: `${author.name} — ${author.role}`, description: author.bio, url: absoluteUrl(author.path), type: "profile" },
+    openGraph: { title: `${author.name} — ${author.role}`, description: author.bio, url: absoluteUrl(author.path), type: "profile", ...(author.image ? { images: [{ url: absoluteUrl(author.image), width: 512, height: 512, alt: author.name }] } : {}) },
   };
 }
 
@@ -36,6 +37,7 @@ export default async function AuthorPage({ params }: Props) {
     jobTitle: author.role,
     description: author.bio,
     url: absoluteUrl(author.path),
+    ...(author.image ? { image: absoluteUrl(author.image) } : {}),
     worksFor: { "@type": "Organization", name: "UseJunction", url: absoluteUrl("/") },
     sameAs: author.links.map((item) => item.href),
   };
@@ -47,7 +49,7 @@ export default async function AuthorPage({ params }: Props) {
           <div className="mx-auto w-full max-w-5xl px-4 pb-14 sm:px-6 lg:px-10 lg:pb-20">
             <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Authors" }, { label: author.name }]} />
             <div className="mt-10 grid gap-7 sm:grid-cols-[7rem_1fr] sm:items-start">
-              <div className="flex size-28 items-center justify-center border border-primary/30 bg-primary-pale font-mono text-2xl font-semibold text-primary">{author.initials}</div>
+              <AuthorAvatar author={author} size={112} square priority decorative={false} />
               <div>
                 <p className="font-mono text-xs uppercase tracking-[0.18em] text-primary">{author.role}</p>
                 <h1 className="mt-3 font-display text-4xl font-semibold tracking-[-0.04em] sm:text-5xl">{author.name}</h1>

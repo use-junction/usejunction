@@ -54,10 +54,10 @@ export const twitterUrl = siteConfig.twitterHandle
 
 export const navAnchors = [{ id: "pricing", label: "Pricing" }] as const;
 
-/** Primary page links in the marketing header. Keep this short — brand, pricing, blog. */
+/** Primary page links in the marketing header. Keep this short — brand, pricing, resources. */
 export const navLinks: ReadonlyArray<{ href: string; label: string }> = [
   { href: "/", label: "Home" },
-  { href: "/blog", label: "Blog" },
+  { href: "/resources", label: "Resources" },
 ];
 
 export const SUPPORTED_TOOLS = [
@@ -203,7 +203,7 @@ export const FOOTER_COLUMNS = {
   product: [
     { label: "Overview", href: "/" },
     { label: "Pricing", href: "/#pricing" },
-    { label: "Blog", href: "/blog" },
+    { label: "Resources", href: "/resources" },
     { label: "Changelog", href: siteConfig.changelogUrl },
     { label: "Contact", href: "/contact" },
   ],

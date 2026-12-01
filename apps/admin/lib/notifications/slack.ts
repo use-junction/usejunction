@@ -11,12 +11,16 @@ type SlackPayload = {
   blocks?: SlackBlock[];
 };
 
-function slackWebhookUrl() {
-  return process.env.SLACK_WEBHOOK_URL?.trim() || null;
+export type SlackChannel = "default" | "auth";
+
+function slackWebhookUrl(channel: SlackChannel = "default") {
+  const fallback = process.env.SLACK_WEBHOOK_URL?.trim() || null;
+  if (channel === "auth") return process.env.SLACK_AUTH_WEBHOOK_URL?.trim() || fallback;
+  return fallback;
 }
 
-export async function sendSlackNotification(payload: SlackPayload) {
-  const webhookUrl = slackWebhookUrl();
+export async function sendSlackNotification(payload: SlackPayload, channel: SlackChannel = "default") {
+  const webhookUrl = slackWebhookUrl(channel);
   if (!webhookUrl) return;
 
   const response = await fetch(webhookUrl, {
@@ -29,8 +33,8 @@ export async function sendSlackNotification(payload: SlackPayload) {
   }
 }
 
-export function notifySlackBestEffort(payload: SlackPayload) {
-  void sendSlackNotification(payload).catch((error) => {
+export function notifySlackBestEffort(payload: SlackPayload, channel: SlackChannel = "default") {
+  void sendSlackNotification(payload, channel).catch((error) => {
     console.error("[slack]", error);
   });
 }
@@ -61,7 +65,7 @@ export function notifyUserSignedUp(input: { email: string; name?: string | null;
         header("New signup"),
         section(`A user signed up via *${input.method}* on the EU deployment.`),
       ],
-    });
+    }, "auth");
     return;
   }
   const name = input.name?.trim() || "—";
@@ -72,7 +76,7 @@ export function notifyUserSignedUp(input: { email: string; name?: string | null;
       section(`*${input.email}* signed up via *${input.method}*.`),
       { type: "section", fields: [field("Name", name), field("Method", input.method)] },
     ],
-  });
+  }, "auth");
 }
 
 export function notifyUserLoggedIn(input: {
@@ -87,7 +91,7 @@ export function notifyUserLoggedIn(input: {
         header("User login"),
         section(`A user logged in via *${input.provider}* on the EU deployment.`),
       ],
-    });
+    }, "auth");
     return;
   }
   const name = input.name?.trim() || "—";
@@ -98,7 +102,7 @@ export function notifyUserLoggedIn(input: {
       section(`*${input.email}* logged in via *${input.provider}*.`),
       { type: "section", fields: [field("Name", name), field("Provider", input.provider)] },
     ],
-  });
+  }, "auth");
 }
 
 export function notifyTeamSeatsAdded(input: {

@@ -10,13 +10,14 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
         {items.map((item, index) => {
           const isLast = index === items.length - 1;
           return (
-            <li key={item.label} className="flex items-center gap-1.5">
+            <li key={item.label} className="flex min-w-0 items-center gap-1.5">
               {item.href && !isLast ? (
                 <Link href={item.href} className="hover:text-primary">
                   {item.label}
                 </Link>
               ) : (
-                <span aria-current={isLast ? "page" : undefined} className={isLast ? "text-foreground" : undefined}>
+                // A long page title is cut short here: the full one is the heading right below.
+                <span aria-current={isLast ? "page" : undefined} className={isLast ? "max-w-[60vw] truncate text-foreground sm:max-w-sm" : undefined}>
                   {item.label}
                 </span>
               )}

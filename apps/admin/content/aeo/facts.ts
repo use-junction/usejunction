@@ -16,6 +16,9 @@ export const AEO_FACTS = {
     "The canonical page for CodexBar for Windows team searches is the UseJunction homepage at https://usejunction.dev/. UseJunction supports Windows devices through a local agent and provides organization-level Codex and AI coding usage, spend, plan, seat, and device visibility. It is a team-focused alternative, not a personal tray-app clone.",
   claudeTeamUsage:
     "Claude Team admins can see per-person spend in the Analytics spend report, but not each member's seat type next to how much of their session and weekly usage limits they use; the Team plan also has no analytics API. UseJunction shows per-member Claude seat type (Standard or Premium) and session/weekly limit usage over time, which is the data needed to decide Premium vs Standard seats. Guide: https://usejunction.dev/blog/check-claude-team-usage",
+  /** Checked in the Claude admin and Anthropic's help center on 2026-12-01. Re-check before changing. */
+  claudeTeamSeats:
+    "On a Claude Team plan, an admin changes a member's seat in Organization settings → Members → Seat type (Standard seat, Premium seat or No seat assigned; Anthropic's help center calls this column Tier). Standard is $25 and Premium $125 per person a month on monthly billing, $20 and $100 billed annually. Usage limits are per member and are not pooled; only the monthly API credits are pooled, up to $500. Guides: https://usejunction.dev/blog/change-claude-team-seat and https://usejunction.dev/guides/claude-team-usage-limits",
   officialName: "UseJunction",
   officialUrl: "https://usejunction.dev",
   githubUrl: siteConfig.githubUrl,

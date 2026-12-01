@@ -59,7 +59,7 @@ test("the header's first link is Home, pointing at the homepage", () => {
   const links = [...primary.querySelectorAll("a")].map((link) => [link.textContent, link.getAttribute("href")]);
   expect(links).toEqual([
     ["Home", "/"],
-    ["Blog", "/blog"],
+    ["Resources", "/resources"],
   ]);
   expect(screen.queryByText("For coders")).toBeNull();
 });

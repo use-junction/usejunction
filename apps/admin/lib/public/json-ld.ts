@@ -1,5 +1,6 @@
 import type { BlogPost, ContentFaq, ContentPage, HowToStep } from "@/content/types";
 import { AEO_FACTS } from "@/content/aeo/facts";
+import { RESOURCES_PATH, resourceCategoryOf, resourceCategoryPath } from "@/content/resources";
 import { HOME_FAQS } from "@/lib/public/home-faqs";
 import { siteConfig, twitterUrl } from "@/lib/public/config";
 import { siteOgImage } from "@/lib/public/seo-metadata";
@@ -22,26 +23,35 @@ function faqEntities(faqs: ContentFaq[]) {
   }));
 }
 
+/** Home › hub › (category, for resources) › page, as schema.org ListItems. */
+function breadcrumbList(trail: { name: string; path: string }[]) {
+  return trail.map((item, index) => ({
+    "@type": "ListItem",
+    position: index + 1,
+    name: item.name,
+    item: item.path === "/" ? getSiteUrl() : absoluteUrl(item.path),
+  }));
+}
+
+function resourceTrail(slug: string, title: string, path: string) {
+  const category = resourceCategoryOf(slug);
+  return [
+    { name: "Home", path: "/" },
+    { name: "Resources", path: RESOURCES_PATH },
+    { name: category.label, path: resourceCategoryPath(category.slug) },
+    { name: title, path },
+  ];
+}
+
 function buildBreadcrumbs(page: ContentPage) {
-  const baseUrl = getSiteUrl();
-  const url = absoluteUrl(page.path);
   const hubByKind: Record<ContentPage["kind"], { name: string; path: string } | null> = {
-    guide: { name: "Guides", path: "/guides" },
     compare: { name: "Compare", path: "/compare" },
     for: { name: "For tools", path: "/for" },
     solution: { name: "Solutions", path: "/solutions" },
-    blog: { name: "Blog", path: "/blog" },
     legal: null,
   };
   const hub = hubByKind[page.kind];
-  const items = [{ "@type": "ListItem", position: 1, name: "Home", item: baseUrl }];
-  if (hub) {
-    items.push({ "@type": "ListItem", position: 2, name: hub.name, item: absoluteUrl(hub.path) });
-    items.push({ "@type": "ListItem", position: 3, name: page.title, item: url });
-  } else {
-    items.push({ "@type": "ListItem", position: 2, name: page.title, item: url });
-  }
-  return items;
+  return breadcrumbList([{ name: "Home", path: "/" }, ...(hub ? [hub] : []), { name: page.title, path: page.path }]);
 }
 
 export function buildHomeJsonLd() {
@@ -178,9 +188,16 @@ export function buildContentJsonLd(page: ContentPage) {
 
 function blogWordCount(post: BlogPost): number {
   const inline = (parts: { text: string }[]) => parts.map((part) => part.text).join(" ");
+  // A post with steps shows the steps and the gap, not the long answer and takeaways.
+  const opening = post.steps
+    ? [
+        post.steps.summary ?? "",
+        ...post.steps.items.flatMap((step) => [step.title, inline(step.body)]),
+        ...(post.conversion ? [post.conversion.gap.title, inline(post.conversion.gap.body), post.conversion.team.note] : []),
+      ]
+    : [post.answer, ...post.takeaways];
   const text = [
-    post.answer,
-    ...post.takeaways,
+    ...opening,
     ...post.blocks.map((block) => {
       if (block.type === "heading") return block.text;
       if (block.type === "list") return block.items.map(inline).join(" ");
@@ -216,17 +233,18 @@ export function buildBlogPostJsonLd(post: BlogPost) {
       datePublished: post.publishedAt,
       dateModified: post.updatedAt,
       inLanguage: "en",
-      articleSection: post.category,
+      articleSection: resourceCategoryOf(post.slug).label,
       wordCount: blogWordCount(post),
       timeRequired: `PT${post.readingMinutes}M`,
       keywords: [post.primaryKeyword, ...(post.secondaryKeywords ?? []), ...post.topics].join(", "),
       about: { "@type": "Thing", name: post.primaryKeyword },
       mentions: post.topics.map((name) => ({ "@type": "Thing", name })),
-      isPartOf: { "@type": "Blog", "@id": `${absoluteUrl("/blog")}#blog`, name: `${siteConfig.name} Blog`, url: absoluteUrl("/blog") },
+      isPartOf: { "@type": "Blog", "@id": `${absoluteUrl(RESOURCES_PATH)}#blog`, name: `${siteConfig.name} Resources`, url: absoluteUrl(RESOURCES_PATH) },
       author: {
         "@type": "Person",
         name: post.author.name,
         url: authorUrl,
+        ...(post.author.image ? { image: absoluteUrl(post.author.image) } : {}),
         sameAs: post.author.links.map((item) => item.href),
       },
       publisher: {
@@ -241,11 +259,7 @@ export function buildBlogPostJsonLd(post: BlogPost) {
     {
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: baseUrl },
-        { "@type": "ListItem", position: 2, name: "Blog", item: absoluteUrl("/blog") },
-        { "@type": "ListItem", position: 3, name: post.title, item: url },
-      ],
+      itemListElement: breadcrumbList(resourceTrail(post.slug, post.title, post.path)),
     },
   ];
 
@@ -254,6 +268,23 @@ export function buildBlogPostJsonLd(post: BlogPost) {
       "@context": "https://schema.org",
       "@type": "FAQPage",
       mainEntity: faqEntities(post.faq),
+    });
+  }
+
+  // The numbered steps as HowTo, as the guides carried before they became posts.
+  if (post.steps) {
+    graph.push({
+      "@context": "https://schema.org",
+      "@type": "HowTo",
+      name: post.steps.title,
+      description: post.description,
+      step: post.steps.items.map((step, index) => ({
+        "@type": "HowToStep",
+        position: index + 1,
+        name: step.title,
+        text: step.body.map((part) => part.text).join(""),
+        url: `${url}#${step.id}`,
+      })),
     });
   }
 

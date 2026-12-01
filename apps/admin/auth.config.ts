@@ -33,6 +33,8 @@ export function isPublicPath(pathname: string): boolean {
     return true;
   }
   if (
+    // Resources: the /resources index, and posts at their own /blog/<slug> and /guides/<slug> URLs.
+    pathname.startsWith("/resources") ||
     pathname.startsWith("/guides") ||
     pathname.startsWith("/compare") ||
     pathname.startsWith("/for") ||
@@ -52,6 +54,8 @@ export function isPublicPath(pathname: string): boolean {
     // responses instead of Auth.js middleware redirects to an HTML login page.
     pathname.startsWith("/api/app/") ||
     pathname.startsWith("/api/contact") ||
+    // Blog form for anonymous readers: the install link email.
+    pathname.startsWith("/api/blog/") ||
     pathname.startsWith("/api/health") ||
     pathname.startsWith("/api/join") ||
     pathname.startsWith("/api/i/") ||

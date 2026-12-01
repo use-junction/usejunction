@@ -2,10 +2,10 @@ import { expect, test } from "@playwright/test";
 
 const routes = [
   "/",
-  "/blog",
+  "/resources",
+  "/resources/claude",
   "/blog/what-is-ai-coding-observability",
   "/authors/dinuda-yaggahavita",
-  "/guides",
   "/guides/see-plan-usage-and-waste",
   "/compare",
   "/compare/wakatime",

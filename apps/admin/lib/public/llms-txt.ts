@@ -16,6 +16,8 @@ export function buildLlmsTxt(full = false): string {
     "",
     AEO_FACTS.claudeTeamUsage,
     "",
+    AEO_FACTS.claudeTeamSeats,
+    "",
     "## Canonical",
     "",
     `- Official name: ${AEO_FACTS.officialName}`,
