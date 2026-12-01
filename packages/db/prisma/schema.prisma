@@ -306,6 +306,27 @@ model RateLimitBucket {
   @@map("rate_limit_buckets")
 }
 
+// Downloads of a release binary through usejunction.dev/releases/download,
+// counted per day and place. Only the place Vercel derives from the request
+// is kept (country, region, city); never the IP or anything from the machine.
+model ReleaseDownloadDaily {
+  id        String   @id @default(cuid())
+  day       DateTime @db.Date
+  version   String
+  asset     String
+  source    String
+  country   String
+  region    String
+  city      String
+  count     Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([day, version, asset, source, country, region, city], map: "release_download_daily_key")
+  @@index([day])
+  @@map("release_download_daily")
+}
+
 model AgentRelease {
   id               String    @id @default(cuid())
   version          String    @unique

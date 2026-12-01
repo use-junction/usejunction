@@ -143,6 +143,8 @@ Costs are estimates at each model's API list price, worked out from the token co
 
 This package downloads the usejunction agent for your platform from the project's GitHub release, checks it against the release's SHA-256 checksums, keeps it in your cache folder and runs it. It installs nothing else: no background service and no changes to your tools' settings.
 
+The first run for each version downloads through `usejunction.dev`, which sends the request on to GitHub and counts it by country and city (taken from the request, as any web server sees it). No IP address or identifier is kept, and nothing from your machine is sent. If `usejunction.dev` can't be reached, the package downloads from GitHub directly. Your usage data never leaves your machine.
+
 ## Documentation
 
 Website: **[usejunction.dev](https://usejunction.dev)** · Source: **[github.com/use-junction/usejunction](https://github.com/use-junction/usejunction)**
