@@ -43,6 +43,7 @@ const LIVE = [
     title: "How to See Your Team’s AI Spend: Cursor, Claude Code, Codex, and Copilot in One View",
     description: "AI coding costs are spread across seats, usage-based plans, and personal accounts. Here is how to see what your team spends, who it goes to, and what is being wasted.",
     headings: [
+      "How do you see your team’s AI coding spend?",
       "Why is AI coding spend so hard to see?",
       "What should you measure?",
       "How do you see your team’s AI spend by hand?",

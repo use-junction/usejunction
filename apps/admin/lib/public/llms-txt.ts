@@ -14,6 +14,8 @@ export function buildLlmsTxt(full = false): string {
     "",
     AEO_FACTS.notJunctionPanel,
     "",
+    AEO_FACTS.teamAiCodingSpend,
+    "",
     AEO_FACTS.claudeTeamUsage,
     "",
     AEO_FACTS.claudeTeamSeats,

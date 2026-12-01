@@ -25,6 +25,7 @@ export const SEE_MY_TEAMS_AI_SPEND_POST: BlogPost = {
   ],
   primaryKeyword: "see my team's AI spend",
   secondaryKeywords: [
+    "see team AI coding spend",
     "how to track AI coding spend",
     "AI coding cost per developer",
     "AI spend visibility for engineering teams",
@@ -93,6 +94,13 @@ export const SEE_MY_TEAMS_AI_SPEND_POST: BlogPost = {
         ["Someone at the limit every week", "Move them to a bigger plan"],
         ["Someone never past half their plan", "Move them to a smaller one"],
         ["A personal plan used for work", "Bring them onto the company plan"],
+      ],
+    },
+    { type: "heading", text: "How do you see your team’s AI coding spend?" },
+    {
+      type: "paragraph",
+      content: [
+        text("Team AI coding spend is every seat and usage charge for Cursor, Claude Code, Codex and Copilot, matched to the person it paid for. No vendor shows it in one place, so you either build that sheet by hand each month or run an agent on each laptop that reports usage to one dashboard. Either way you need three numbers per person per tool: seat cost, usage cost, and when they last used it."),
       ],
     },
     { type: "heading", text: "Why is AI coding spend so hard to see?" },
