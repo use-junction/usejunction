@@ -46,7 +46,7 @@ Creates a Postgres database on Vercel. Then follow the [hosting guide](docs/host
 - Idle seats, unused plans, and devices missing coverage
 - Personal keys vs company-provisioned accounts
 
-[AI coding spend](https://usejunction.dev/solutions/ai-coding-spend-management) · [Seat utilization](https://usejunction.dev/solutions/ai-coding-seat-utilization) · [Plan usage](https://usejunction.dev/guides/see-plan-usage-and-waste)
+[See your team's AI usage](https://usejunction.dev/guides/see-team-ai-coding-usage) · [AI coding spend](https://usejunction.dev/solutions/ai-coding-spend-management) · [Seat utilization](https://usejunction.dev/solutions/ai-coding-seat-utilization) · [Plan usage](https://usejunction.dev/guides/see-plan-usage-and-waste)
 
 ## Docs
 
