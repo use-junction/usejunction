@@ -14,19 +14,22 @@ const images = {
 export const SEE_TEAM_AI_CODING_USAGE_POST: BlogPost = {
   slug,
   path: "/guides/see-team-ai-coding-usage",
-  title: "See Your Team’s AI Coding Insights and Tool Usage",
-  seoTitle: "See Your Team’s AI Coding Tool Usage and Insights",
+  title: "See Your Team’s AI Usage Across Every AI Coding Tool",
+  // "see my team's AI usage" is the search; naming the tools keeps it from reading as Microsoft Teams.
+  seoTitle: "See Your Team’s AI Usage: Claude Code, Cursor and Copilot",
   description:
-    "See which AI coding tools and models your team actually uses, who is active each week, and what it costs, without changing how anyone works.",
+    "See your team’s AI usage: which AI coding tools and models each person uses, who is active each week, and what it costs, without changing how anyone works.",
   answer:
-    "To see your team’s AI coding usage, collect the numbers from each developer’s laptop instead of from each vendor. In UseJunction, every person runs one command, then Usage shows requests, tokens and cost by tool and model, Adoption shows who used AI each week and who stopped, and each person’s page shows their own tools and plans. It reads usage numbers only, never prompts, code or keystrokes, and developers keep their own editors and tools.",
+    "To see your team’s AI usage across coding tools, collect the numbers from each developer’s laptop instead of from each vendor. In UseJunction, every person runs one command, then Usage shows requests, tokens and cost by tool and model, Adoption shows who used AI each week and who stopped, and each person’s page shows their own tools and plans. It reads usage numbers only, never prompts, code or keystrokes, and developers keep their own editors and tools.",
   takeaways: [
     "Collect usage from each laptop, not from each vendor, to see every tool in one place.",
     "Usage shows tools and models. Adoption shows who is active each week, and who stopped.",
     "It reads usage numbers only: no prompts, code, keystrokes or screenshots.",
   ],
-  primaryKeyword: "see my team's coding insights AI",
+  primaryKeyword: "see my team's AI usage",
   secondaryKeywords: [
+    "see my team's coding insights AI",
+    "team AI usage dashboard",
     "team AI coding activity",
     "Cursor Claude Copilot usage dashboard",
     "developer AI tool adoption",
@@ -97,6 +100,11 @@ export const SEE_TEAM_AI_CODING_USAGE_POST: BlogPost = {
     },
   ],
   faq: [
+    {
+      question: "How do I see my team’s AI usage?",
+      answer:
+        "Each person runs one command, then Usage shows every AI coding tool and model your team uses, Adoption shows who used AI each week, and each person’s page shows their own plans. Each vendor’s admin page only shows its own tool.",
+    },
     {
       question: "Is this a time tracker?",
       answer: "No. It shows which AI tools, models and plans are used and what they cost, not hours in the editor.",

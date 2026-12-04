@@ -7,7 +7,10 @@ import { AEO_FACTS } from "../content/aeo/facts";
 import { BLOG_POSTS } from "../content/blog";
 import { resourceCategoryOf } from "../content/resources";
 import { buildBlogPostJsonLd } from "../lib/public/json-ld";
-import { contentPageMetadata } from "../lib/public/seo-metadata";
+import { blogPostMetadata, contentPageMetadata } from "../lib/public/seo-metadata";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { buildWebAppManifest } from "../lib/public/web-app-manifest";
 import { siteConfig } from "../lib/public/config";
 import { HOME_FAQS } from "../lib/public/home-faqs";
@@ -234,4 +237,23 @@ test("llms.txt cites a short brand-first path list", () => {
     "/guides/claude-team-usage-limits",
     "/blog/change-claude-team-seat",
   ]);
+});
+
+test("the team usage guide targets \"see my team's AI usage\" and the homepage links to it with those words", () => {
+  const guide = BLOG_POSTS.find((post) => post.path === "/guides/see-team-ai-coding-usage");
+  assert.ok(guide);
+  const meta = blogPostMetadata(guide);
+  const title = typeof meta.title === "object" && meta.title && "absolute" in meta.title ? meta.title.absolute : String(meta.title);
+  // "AI usage" in the title, and the tools named so the search doesn't read as Microsoft Teams.
+  assert.match(title, /Team’s AI Usage/);
+  assert.match(title, /Claude Code.*Cursor.*Copilot/);
+  assert.ok(title.length <= 60, title);
+  assert.match(guide.title, /AI Usage/);
+  assert.equal(guide.primaryKeyword, "see my team's AI usage");
+  assert.match(guide.description, /^See your team’s AI usage/);
+  assert.equal(guide.faq?.[0]?.question, "How do I see my team’s AI usage?");
+
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const story = readFileSync(path.join(here, "..", "components", "public", "home-story.tsx"), "utf8");
+  assert.match(story, /href="\/guides\/see-team-ai-coding-usage"[^>]*>\s*See your team’s AI usage\s*</);
 });

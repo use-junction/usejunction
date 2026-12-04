@@ -71,6 +71,7 @@ Run each query in Google (AI Overview if shown), Bing Copilot, Perplexity, Gemin
 | track AI coding spend per developer            | `/blog/see-my-teams-ai-spend`                                                  |
 | AI coding spend dashboard                      | `/solutions/ai-coding-spend-management`, `/blog/see-my-teams-ai-spend`          |
 | see my team's AI coding insights               | `/resources/usage/see-team-ai-coding-usage`                                            |
+| see my teams ai usage                          | `/guides/see-team-ai-coding-usage` (page 1 on 2026-12-04: Microsoft Teams pages, Reddit, NordLayer, Forcepoint) |
 | AI coding observability vs Jellyfish DX LinearB | `/compare/engineering-intelligence`, `/resources/spend/ai-coding-observability-vs-jellyfish-dx-linearb` |
 | Cursor seat utilization team                   | `/for/cursor`, `/resources/usage/see-plan-usage-and-waste`                             |
 | AI coding observability open source            | `/`                                                                           |

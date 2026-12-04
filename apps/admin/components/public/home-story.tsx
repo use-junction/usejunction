@@ -236,7 +236,7 @@ export function HomePaidTwiceBand() {
               Nine people hold a Claude seat and a Cursor seat. They barely touch Cursor, and when they do it runs models they already have.
             </p>
             <Link href="/guides/see-team-ai-coding-usage" className={cn(HOME_LINK, "hover:text-foreground")}>
-              See team usage
+              See your team’s AI usage
             </Link>
           </div>
         </div>
