@@ -1,0 +1,79 @@
+# After Vercel finishes a production deploy, tell IndexNow (Bing, Yandex, Seznam, Naver)
+# which public pages changed since the previous production deploy.
+# Secrets live on the agent-production environment (same as production-crons.yml):
+#   CRON_SECRET        — same value as Vercel Production
+#   CONTROL_PLANE_URL  — https://usejunction.dev
+name: IndexNow
+
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      since:
+        description: "Submit pages changed on or after this day (YYYY-MM-DD). Empty submits every page."
+        required: false
+
+permissions:
+  contents: read
+  deployments: read
+
+jobs:
+  ping:
+    name: Ping IndexNow
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    environment: agent-production
+    timeout-minutes: 5
+    concurrency:
+      group: indexnow
+      cancel-in-progress: false
+    steps:
+      - name: Pick the first day to submit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURRENT_ID: ${{ github.event.deployment.id }}
+          INPUT_SINCE: ${{ inputs.since }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "SINCE=${INPUT_SINCE}" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          # The previous production deploy that succeeded; a page dated a day before it may have shipped with it, so start a day earlier.
+          previous=""
+          for row in $(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=Production&per_page=20" --jq '.[] | "\(.id),\(.created_at)"'); do
+            id="${row%%,*}"
+            [ "$id" = "$CURRENT_ID" ] && continue
+            if gh api "repos/${GITHUB_REPOSITORY}/deployments/${id}/statuses" --jq '[.[] | .state] | index("success") != null' | grep -q true; then
+              previous="${row#*,}"
+              break
+            fi
+          done
+          if [ -z "$previous" ]; then
+            echo "::notice::No earlier production deploy found; submitting every page"
+            echo "SINCE=" >> "$GITHUB_ENV"
+          else
+            echo "SINCE=$(date -u -d "${previous:0:10} -1 day" +%F)" >> "$GITHUB_ENV"
+          fi
+
+      - name: POST /api/indexnow
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          CONTROL_PLANE_URL: ${{ secrets.CONTROL_PLANE_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "$CRON_SECRET" ] || [ -z "$CONTROL_PLANE_URL" ]; then
+            echo "::error::Set agent-production environment secrets CRON_SECRET and CONTROL_PLANE_URL"
+            exit 1
+          fi
+          url="${CONTROL_PLANE_URL%/}/api/indexnow"
+          [ -n "$SINCE" ] && url="$url?since=$SINCE"
+          echo "POST $url"
+          code=$(curl -sS -o /tmp/indexnow.json -w "%{http_code}" -X POST "$url" \
+            -H "Authorization: Bearer $CRON_SECRET" --max-time 60)
+          echo "HTTP $code"
+          cat /tmp/indexnow.json
+          echo
+          test "$code" = "200"
