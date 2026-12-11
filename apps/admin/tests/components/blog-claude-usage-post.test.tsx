@@ -92,6 +92,7 @@ test("the post sits under Resources › Claude, with every section listed under 
     "Where is Claude Code usage?",
     "Can admins see my Claude Code prompts?",
     "What doesn’t the Team plan show?",
+    "Not an admin? See your own usage",
     "On the Claude for Startups program?",
     "Questions",
   ]);

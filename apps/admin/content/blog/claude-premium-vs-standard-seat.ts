@@ -61,6 +61,7 @@ export const CLAUDE_PREMIUM_VS_STANDARD_SEAT_POST: BlogPost = {
     "/guides/claude-team-usage-limits",
     "/blog/check-claude-team-usage",
     "/blog/claude-for-startups-team-seats",
+    "/guides/claude-usage-credits",
     "/solutions/ai-coding-seat-utilization",
   ],
   steps: {
