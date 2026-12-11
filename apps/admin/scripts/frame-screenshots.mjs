@@ -87,6 +87,14 @@ const SHOTS = {
   ],
   "claude-team-usage-limits": [{ name: "card", src: "../check-claude-team-usage/uj-claude-limits", ...CARD, crop: [547, 860, 1440, 900] }],
   "claude-enterprise-analytics-api": [{ name: "card", src: "../check-claude-team-usage/claude-code-analytics", ...CARD, crop: [690, 1560, 1880, 1175] }],
+  // The usage guides (#186). The CLI shot is the npm README's terminal screenshot, which lives in the repo.
+  "claude-usage-tracker": [
+    { name: "cli", src: "../../../../npm/usejunction/docs/screenshot", frame: "none", backdrop: "none", width: 752, crop: [55, 55, 1745, 1100] },
+    { name: "card", src: "../../../../npm/usejunction/docs/screenshot", ...CARD, crop: [55, 55, 1600, 1000] },
+  ],
+  "claude-usage-credits": [{ name: "card", src: "../check-claude-team-usage/uj-claude-limits", ...CARD, crop: [1130, 470, 1440, 900] }],
+  "when-does-claude-usage-reset": [{ name: "card", src: "../check-claude-team-usage/uj-claude-limits", ...CARD, crop: [1100, 1090, 1376, 860] }],
+  "claude-code-cost-usage-team": [{ name: "card", src: "../check-claude-team-usage/uj-claude-limits", ...CARD, crop: [547, 1000, 1440, 900] }],
 
   // Dashboard screens of the example team, from scripts/seed-demo-northwind.ts, captured at 1440x900 @2x into
   // blog-src/_northwind/. The sidebar is cut off (x < 565) so the page itself fills the column.
@@ -96,6 +104,7 @@ const SHOTS = {
     nw("fleet", "fleet", [565, 660, 2256, 1420]),
     card("claude", [565, 460, 1280, 800]),
   ],
+  "check-codex-usage-limits": [nw("codex", "chatgpt", [565, 470, 2256, 1720]), card("chatgpt", [565, 470, 1280, 800])],
   "see-plan-usage-and-waste": [
     nw("overview", "overview", [565, 560, 2256, 760]),
     nw("people", "people", [565, 500, 2256, 1520]),

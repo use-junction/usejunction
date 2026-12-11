@@ -44,6 +44,7 @@ export const CODEXBAR_FOR_TEAMS_POST: BlogPost = {
   socialImage: socialImage(slug, "CodexBar for teams: see Codex and Claude Code limits across your whole team"),
   card: cardImage(slug, "Each developer's Codex and Claude Code limit use"),
   relatedPaths: [
+    "/guides/check-codex-usage-limits",
     "/guides/see-plan-usage-and-waste",
     "/guides/claude-team-usage-limits",
     "/compare/codexbar",

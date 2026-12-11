@@ -162,7 +162,7 @@ test("llms-full.txt includes page summaries", () => {
 });
 
 test("native blog exposes canonical founder-authored posts", () => {
-  assert.equal(BLOG_POSTS.length, 15);
+  assert.equal(BLOG_POSTS.length, 20);
   const flagship = BLOG_POSTS.find((post) => post.path === "/blog/ai-coding-observability-vs-jellyfish-dx-linearb");
   assert.ok(flagship);
   assert.equal(flagship!.author.name, "Dinuda Yaggahavita");

@@ -27,6 +27,11 @@ const LIVE_URLS = {
   "see-team-ai-coding-usage": "/guides/see-team-ai-coding-usage",
   "personal-vs-company-api-keys": "/guides/personal-vs-company-api-keys",
   "open-source-wakatime-alternative-for-ai-coding": "/guides/open-source-wakatime-alternative-for-ai-coding",
+  "claude-usage-tracker": "/guides/claude-usage-tracker",
+  "claude-usage-credits": "/guides/claude-usage-credits",
+  "when-does-claude-usage-reset": "/guides/when-does-claude-usage-reset",
+  "claude-code-cost-usage-team": "/guides/claude-code-cost-usage-team",
+  "check-codex-usage-limits": "/guides/check-codex-usage-limits",
 };
 
 test("every post keeps the URL it was published and indexed at", () => {
@@ -127,4 +132,31 @@ test("the Claude posts answer the searches that reach the site without a click",
   expect(headings("check-claude-team-usage")).toContain("Can admins see my Claude Code prompts?");
   expect(headings("claude-premium-vs-standard-seat")).toContain("How much does a Claude Premium seat cost?");
   expect(JSON.stringify(bySlug["claude-premium-vs-standard-seat"].blocks)).toContain("$125");
+});
+
+test("the usage guides target the biggest searches the product answers, and the ranking Claude post links to them", () => {
+  // Google Trends, Dec 2026 (reports/search-demand-google-trends-2026-12-11.md): "claude usage" is about 100k–150k
+  // searches a month, "codex usage" 55k–85k, "usage credits" 30k–45k. Each guide carries its search phrase in its title.
+  const bySlug = Object.fromEntries(BLOG_POSTS.map((item) => [item.slug, item]));
+  const guides = {
+    "claude-usage-tracker": [/^Claude Usage Tracker/, "claude usage tracker"],
+    "claude-usage-credits": [/^Claude Usage Credits/, "claude usage credits"],
+    "when-does-claude-usage-reset": [/^When Does Claude Usage Reset\?/, "when does claude usage reset"],
+    "claude-code-cost-usage-team": [/^Claude Code Cost and Usage/, "claude code cost"],
+    "check-codex-usage-limits": [/Codex Usage, Limits/, "check codex usage"],
+  } as const;
+  const sitemap = new Map(buildSitemapEntries().map((entry) => [entry.path, entry]));
+  for (const [slug, [title, keyword]] of Object.entries(guides)) {
+    const post = bySlug[slug];
+    expect(post, slug).toBeDefined();
+    expect(post.seoTitle, slug).toMatch(title);
+    expect(post.seoTitle!.length, slug).toBeLessThanOrEqual(60);
+    expect(post.primaryKeyword, slug).toBe(keyword);
+    expect(sitemap.has(post.path), slug).toBe(true);
+  }
+  // The admin post ranks for "check claude team usage"; readers who aren't admins go on to the personal guides.
+  const related = bySlug["check-claude-team-usage"].relatedPaths;
+  for (const path of ["/guides/claude-usage-tracker", "/guides/claude-usage-credits"]) expect(related).toContain(path);
+  expect(bySlug["claude-team-usage-limits"].relatedPaths).toContain("/guides/when-does-claude-usage-reset");
+  expect(bySlug["codexbar-for-teams"].relatedPaths).toContain("/guides/check-codex-usage-limits");
 });

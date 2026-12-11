@@ -59,6 +59,8 @@ export const CLAUDE_TEAM_USAGE_LIMITS_POST: BlogPost = {
     "/guides/claude-premium-vs-standard-seat",
     "/blog/check-claude-team-usage",
     "/guides/claude-enterprise-analytics-api",
+    "/guides/when-does-claude-usage-reset",
+    "/guides/claude-usage-credits",
   ],
   steps: {
     title: "How to check a Claude Team limit",
