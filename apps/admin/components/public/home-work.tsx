@@ -27,9 +27,14 @@ export function HomeWork() {
               Every pull request and issue shows the AI spend behind it and whether it merged. The last six features
               to merge cost $1,480 to $6,930 each.
             </p>
-            <Link href="/solutions/ai-coding-spend-management" className={HOME_LINK}>
-              How spend is matched to work
-            </Link>
+            <div className="flex flex-wrap gap-x-6">
+              <Link href="/solutions/ai-coding-spend-management" className={HOME_LINK}>
+                How spend is matched to work
+              </Link>
+              <Link href="/guides/track-ai-team-spend" className={HOME_LINK}>
+                Track your team’s AI spend
+              </Link>
+            </div>
           </div>
         </div>
 

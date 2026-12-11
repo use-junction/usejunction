@@ -54,7 +54,7 @@ function toolPage(opts: {
     ],
     relatedPaths: [
       "/solutions/ai-coding-spend-management",
-      "/blog/see-my-teams-ai-spend",
+      "/guides/track-ai-team-spend",
       "/solutions/ai-coding-seat-utilization",
       "/solutions/ai-coding-plan-usage",
       "/guides/see-plan-usage-and-waste",

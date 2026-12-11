@@ -15,7 +15,7 @@ const LIVE_URLS = {
   "check-claude-team-usage": "/blog/check-claude-team-usage",
   "claude-for-startups-team-seats": "/blog/claude-for-startups-team-seats",
   "codexbar-for-teams": "/blog/codexbar-for-teams",
-  "see-my-teams-ai-spend": "/blog/see-my-teams-ai-spend",
+  "track-ai-team-spend": "/guides/track-ai-team-spend",
   "ai-coding-observability-vs-jellyfish-dx-linearb": "/blog/ai-coding-observability-vs-jellyfish-dx-linearb",
   "what-is-ai-coding-observability": "/blog/what-is-ai-coding-observability",
   "claude-premium-vs-standard-seat": "/guides/claude-premium-vs-standard-seat",
@@ -107,7 +107,7 @@ test("a post's search title is the <title> as written; the pages that already ra
   expect(blogPostMetadata(startups).openGraph?.title).toBe(startups.title);
 
   // The pages that already bring search clicks keep the <title> they rank with: the full title plus the site name.
-  for (const slug of ["check-claude-team-usage", "claude-premium-vs-standard-seat", "claude-enterprise-analytics-api", "see-my-teams-ai-spend"]) {
+  for (const slug of ["check-claude-team-usage", "claude-premium-vs-standard-seat", "claude-enterprise-analytics-api"]) {
     expect(blogPostMetadata(bySlug[slug]).title, slug).toBe(bySlug[slug].title);
   }
 });
