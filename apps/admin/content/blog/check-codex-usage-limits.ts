@@ -84,7 +84,7 @@ export const CHECK_CODEX_USAGE_LIMITS_POST: BlogPost = {
       {
         id: "in-the-app",
         title: "In the Codex app",
-        body: [text("Settings", true), text(" → "), text("Usage & billing", true), text(" → "), text("Analytics", true), text(". Credits over time, usage by model and your top chats.")],
+        body: [text("Settings", true), text(" → "), text("Usage & billing", true), text(" → "), text("Analytics", true), text(". Your usage over time on that device.")],
       },
       {
         id: "tokens-by-day",
@@ -98,7 +98,7 @@ export const CHECK_CODEX_USAGE_LIMITS_POST: BlogPost = {
     gap: {
       title: "Admins see totals, not who’s at a limit.",
       body: [
-        text("ChatGPT Business and Enterprise admins get workspace analytics: usage by category, credits and active users. None of it shows which person is at 90% of their weekly Codex limit. UseJunction does, next to what each seat costs."),
+        text("ChatGPT Business and Enterprise admins get workspace analytics. None of it shows which person is at 90% of their weekly Codex limit. UseJunction does, next to what each seat costs."),
       ],
       image: images.codex,
     },
@@ -137,8 +137,8 @@ export const CHECK_CODEX_USAGE_LIMITS_POST: BlogPost = {
       rows: [
         ["ChatGPT Settings → Usage", "Remaining allowance, reset times, credit balance", "You"],
         ["Codex CLI /status", "Model and token usage for the session", "You"],
-        ["Codex app → Usage & billing → Analytics", "Credits over time, usage by model, top chats", "You, on that device"],
-        ["Admin console → Analytics", "Workspace usage and credits by category", "Business and Enterprise admins"],
+        ["Codex app → Usage & billing → Analytics", "Your usage over time", "You, on that device"],
+        ["Admin console → Analytics", "Workspace usage, no per-person limits", "Business and Enterprise admins"],
         ["Daily Usage Analytics API", "Daily workspace totals for ChatGPT, Codex and Work", "Enterprise admins"],
         ["UseJunction", "Each person’s Codex limits, tokens and cost", "The whole team"],
       ],
@@ -147,7 +147,6 @@ export const CHECK_CODEX_USAGE_LIMITS_POST: BlogPost = {
     {
       type: "list",
       items: [
-        [text("The current turn can finish. ", true), text("Codex can keep working on the turn you’re in, subject to fair use.")],
         [text("Add credits. ", true), text("On Plus and Pro you’ll see an option to buy credits in Settings → Usage. Purchased credits expire 12 months after purchase.")],
         [text("Or wait. ", true), text("The five-hour window restarts with your next message after it ends; the weekly one resets on its own schedule.")],
         [text("Use an API key. ", true), text("API-key sessions are billed at API rates and don’t use your ChatGPT allowance.")],

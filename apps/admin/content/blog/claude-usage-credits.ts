@@ -112,7 +112,7 @@ export const CLAUDE_USAGE_CREDITS_POST: BlogPost = {
         ["Usage credits ran out before the response was finished", "Your credit balance hit zero mid-reply", "Buy credits, or wait for your limit to reset"],
         ["You’ve hit your individual spend limit", "An admin capped your personal spend", "Ask an admin to raise it in Organization settings → Usage"],
         ["You’ve hit your org’s monthly spend limit", "The whole organization hit its monthly cap", "An Owner raises the limit, or wait for next month"],
-        ["Your org is out of usage credits, and the admin was told", "The organization’s prepaid credits are used up", "An Owner buys more credits or raises the limit"],
+        ["A message that your org is out of usage credits", "The organization’s credits or spend limit are used up", "An Owner buys more credits or raises the limit"],
       ],
     },
     {

@@ -119,7 +119,7 @@ export const WHEN_DOES_CLAUDE_USAGE_RESET_POST: BlogPost = {
     {
       type: "paragraph",
       content: [
-        text("Claude chat, Claude Code and Cowork draw from the same allowance, so a long Claude Code session can use up the limit you chat with too."),
+        text("Claude chat and Claude Code draw from the same allowance, so a long Claude Code session can use up the limit you chat with too."),
       ],
     },
     { type: "heading", text: "Does Claude usage reset at midnight?" },
@@ -135,7 +135,6 @@ export const WHEN_DOES_CLAUDE_USAGE_RESET_POST: BlogPost = {
       items: [
         [text("Max 20x is now Ultra. ", true), text("It’s $200 a month for 10 times Pro’s weekly usage, and verified accounts have no 5-hour limit.")],
         [text("A separate Fable limit. ", true), text("Max and Ultra have a weekly limit just for Fable, next to the general one.")],
-        [text("Wrapping up instead of stopping. ", true), text("Claude Code is rolling out a short allowance to finish the current task at the limit: once per week on Pro, at each 5-hour limit on Max.")],
         [text("Usage credits expire. ", true), text("Credits bought on or after December 7, 2026 expire after 12 months.")],
       ],
     },
@@ -160,7 +159,7 @@ export const WHEN_DOES_CLAUDE_USAGE_RESET_POST: BlogPost = {
     },
     {
       question: "Do Claude Code and Claude chat share the same limit?",
-      answer: "Yes. On Pro, Max, Ultra and Team seats, Claude Code, chat and Cowork all draw from the same session and weekly allowance.",
+      answer: "Yes. On Pro, Max, Ultra and Team seats, Claude Code and chat draw from the same session and weekly allowance.",
     },
     {
       question: "Can I reset my Claude limit early?",

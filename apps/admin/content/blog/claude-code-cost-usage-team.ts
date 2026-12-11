@@ -36,7 +36,7 @@ export const CLAUDE_CODE_COST_USAGE_TEAM_POST: BlogPost = {
     "Anthropic puts the average Claude Code cost at about $13 per developer per active day, or $150–250 per developer per month, with 90% of users under $30 a day. How you track it depends on how you pay. On Team or Enterprise seats, Claude Code draws on each person’s seat allowance; Owners export spend per person from Analytics, and usage credits add cost above the seat. On the Claude API, the Console’s Cost page, workspace spend limits and the Claude Code Analytics API show cost per user. Through Bedrock, Google Cloud or Microsoft Foundry, cost lives in that cloud’s billing. Each developer can run /usage for their own session.",
   takeaways: [
     "Anthropic’s average: about $13 per developer per active day, $150–250 per developer per month, 90% under $30 a day.",
-    "On Team and Enterprise seats, Claude Code draws on the seat’s 5-hour and weekly allowance, shared with chat and Cowork.",
+    "On Team and Enterprise seats, Claude Code draws on the seat’s 5-hour and weekly allowance, shared with chat.",
     "Team Owners export estimated spend per person and per model from Analytics, updated daily.",
     "On the API, the Console Cost page, workspace spend limits and the Claude Code Analytics API cover cost per user.",
     "Each developer sees their own session cost with /usage in Claude Code.",
@@ -166,7 +166,7 @@ export const CLAUDE_CODE_COST_USAGE_TEAM_POST: BlogPost = {
     },
     {
       question: "Is Claude Code included in Claude Team seats?",
-      answer: "Yes. Each member’s Claude Code use draws on their seat’s 5-hour and weekly allowance, shared with Claude chat and Cowork.",
+      answer: "Yes. Each member’s Claude Code use draws on their seat’s 5-hour and weekly allowance, shared with Claude chat.",
     },
     {
       question: "How do I see Claude Code cost per user?",
