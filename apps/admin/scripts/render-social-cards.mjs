@@ -24,7 +24,7 @@ const CARDS = [
   { slug: "codexbar-for-teams", title: "CodexBar for teams: every developer’s limits", shot: "limits" },
   { slug: "see-plan-usage-and-waste", title: "How to see AI coding plan usage and seat waste", shot: "overview" },
   { slug: "see-team-ai-coding-usage", title: "See your team’s AI coding tool usage", shot: "usage" },
-  { slug: "see-my-teams-ai-spend", title: "How to see your team’s AI spend", shot: "cost" },
+  { slug: "track-ai-team-spend", title: "How to track your team’s AI spend", shot: "cost" },
   { slug: "ai-coding-observability-vs-jellyfish-dx-linearb", title: "Cursor seat waste: UseJunction vs Jellyfish, DX and LinearB", shot: "overview" },
   { slug: "personal-vs-company-api-keys", title: "Find personal accounts on your team’s AI coding tools", shot: "tool-accounts" },
   { slug: "what-is-ai-coding-observability", title: "What is AI coding observability?", shot: "overview" },

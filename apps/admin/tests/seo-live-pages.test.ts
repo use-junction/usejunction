@@ -3,6 +3,7 @@ import { BLOG_POSTS } from "@/content/blog";
 import { buildBlogPostJsonLd } from "@/lib/public/json-ld";
 
 // Pages that get search traffic (Vercel Web Analytics, Dec 2026), as they are live on usejunction.dev.
+// /blog/see-my-teams-ai-spend was here until Search Console showed it never had an impression; it now redirects (issue #185).
 // Their URL, title, description, question headings and FAQ questions are what they rank with: keep them.
 const LIVE = [
   {
@@ -37,27 +38,6 @@ const LIVE = [
       "What if I’m on the Team plan?",
     ],
     faq: ["Does the Claude Team plan have an analytics API?", "Who can create a Claude Analytics API key?", "Is the Claude Code Analytics API the same thing?"],
-  },
-  {
-    path: "/blog/see-my-teams-ai-spend",
-    title: "How to See Your Team’s AI Spend: Cursor, Claude Code, Codex, and Copilot in One View",
-    description: "AI coding costs are spread across seats, usage-based plans, and personal accounts. Here is how to see what your team spends, who it goes to, and what is being wasted.",
-    headings: [
-      "How do you see your team’s AI coding spend?",
-      "Why is AI coding spend so hard to see?",
-      "What should you measure?",
-      "How do you see your team’s AI spend by hand?",
-      "How do you see AI spend across every tool automatically?",
-      "What should you do once you can see it?",
-    ],
-    faq: [
-      "How do I see how much my team spends on AI coding tools?",
-      "Why is there no single place to see AI spend?",
-      "What is the difference between seat cost and usage cost?",
-      "Can I see AI spend per developer without reading their code?",
-      "How do I find wasted AI coding seats?",
-      "Can I self-host an AI spend dashboard?",
-    ],
   },
 ];
 

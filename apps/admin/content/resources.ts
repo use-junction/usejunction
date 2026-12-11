@@ -47,7 +47,7 @@ export const RESOURCE_ENTRIES: { slug: string; category: ResourceCategorySlug; s
   { slug: "codexbar-for-teams", category: "usage", section: "blog" },
   { slug: "see-plan-usage-and-waste", category: "usage", section: "guides" },
   { slug: "see-team-ai-coding-usage", category: "usage", section: "guides" },
-  { slug: "see-my-teams-ai-spend", category: "spend", section: "blog" },
+  { slug: "track-ai-team-spend", category: "spend", section: "guides" },
   { slug: "ai-coding-observability-vs-jellyfish-dx-linearb", category: "spend", section: "blog" },
   { slug: "personal-vs-company-api-keys", category: "spend", section: "guides" },
   { slug: "what-is-ai-coding-observability", category: "observability", section: "blog" },
@@ -86,5 +86,9 @@ export function resourceRedirects(): Redirect[] {
     // Posts that were renamed or merged before (already live).
     { source: "/blog/visibility-before-control", destination: resourcePath("what-is-ai-coding-observability"), permanent: true },
     { source: "/blog/stop-wasting-ai-coding-seats", destination: resourcePath("see-plan-usage-and-waste"), permanent: true },
+    // Google never showed the old spend post (zero impressions, Sept–Dec 2026), so it was replaced, not kept (issue #185).
+    { source: "/blog/see-my-teams-ai-spend", destination: resourcePath("track-ai-team-spend"), permanent: true },
+    // Its images moved with it; shared links to the old social card still resolve.
+    { source: "/blog/see-my-teams-ai-spend/:file", destination: "/blog/track-ai-team-spend/:file", permanent: true },
   ];
 }

@@ -42,7 +42,7 @@ export const SEE_PLAN_USAGE_AND_WASTE_POST: BlogPost = {
   socialImage: socialImage(slug, "How to see AI coding plan usage and seat waste"),
   card: cardImage(slug, "Idle seats and their monthly cost"),
   relatedPaths: [
-    "/blog/see-my-teams-ai-spend",
+    "/guides/track-ai-team-spend",
     "/blog/ai-coding-observability-vs-jellyfish-dx-linearb",
     "/guides/claude-premium-vs-standard-seat",
     "/solutions/ai-coding-seat-utilization",

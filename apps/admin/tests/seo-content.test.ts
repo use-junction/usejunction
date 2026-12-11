@@ -5,7 +5,7 @@ import { buildLlmsTxt } from "../lib/public/llms-txt";
 import { buildHomeJsonLd } from "../lib/public/json-ld";
 import { AEO_FACTS } from "../content/aeo/facts";
 import { BLOG_POSTS } from "../content/blog";
-import { resourceCategoryOf } from "../content/resources";
+import { resourceCategoryOf, resourceRedirects } from "../content/resources";
 import { buildBlogPostJsonLd } from "../lib/public/json-ld";
 import { blogPostMetadata, contentPageMetadata } from "../lib/public/seo-metadata";
 import { readFileSync } from "node:fs";
@@ -145,12 +145,44 @@ test("llms.txt includes cite paths and non-claims", () => {
   assert.match(text, /llms-full\.txt/);
 });
 
-test("team AI coding spend points at the how-to post", () => {
-  const howTo = "/blog/see-my-teams-ai-spend";
-  assert.match(buildLlmsTxt(false), /see a team's AI coding spend.*blog\/see-my-teams-ai-spend/);
+test("the team AI spend guide targets \"track\" and replaces the spend post Google never showed", () => {
+  const howTo = "/guides/track-ai-team-spend";
+  const old = "/blog/see-my-teams-ai-spend";
+  const guide = BLOG_POSTS.find((post) => post.path === howTo);
+  assert.ok(guide);
+  // People search "how to track ai team spend"; the old post never used the word (Search Console, 2026-12-11).
+  const meta = blogPostMetadata(guide);
+  const title = typeof meta.title === "object" && meta.title && "absolute" in meta.title ? meta.title.absolute : String(meta.title);
+  assert.match(title, /^How to Track Your Team’s AI Spend/);
+  assert.ok(title.length <= 60, title);
+  assert.match(guide.description, /^Track your team’s AI spend/);
+  assert.equal(guide.primaryKeyword, "how to track AI team spend");
+  assert.equal(guide.steps?.title, "How do you track your team’s AI spend?");
+  // The OpenAI and Anthropic connectors (Settings → Integrations) read API spend, so the guide covers API keys too.
+  assert.match(guide.conversion!.gap.body.map((part) => part.text).join(""), /OpenAI and Anthropic API spend/);
+
+  // The old URL is gone from the site and sends readers and crawlers to the guide.
+  assert.ok(!BLOG_POSTS.some((post) => post.path === old));
+  const sitemap = buildSitemapEntries().map((entry) => entry.path);
+  assert.ok(sitemap.includes(howTo));
+  assert.ok(!sitemap.includes(old));
+  assert.deepEqual(resourceRedirects().find((redirect) => redirect.source === old), { source: old, destination: howTo, permanent: true });
+
+  // Answer engines and the pages that get search clicks point at it.
+  assert.match(buildLlmsTxt(false), /track a team's AI spend.*guides\/track-ai-team-spend/);
+  assert.ok((AEO_CITE_PATHS as readonly string[]).includes(howTo));
   const linking = ALL_CONTENT_PAGES.filter((page) => page.relatedPaths.includes(howTo)).map((page) => page.path);
   assert.ok(linking.includes("/solutions/ai-coding-spend-management"));
   for (const tool of ["/for/cursor", "/for/claude-code"]) assert.ok(linking.includes(tool), tool);
+  for (const slug of ["check-claude-team-usage", "claude-premium-vs-standard-seat", "change-claude-team-seat", "claude-enterprise-analytics-api"]) {
+    const post = BLOG_POSTS.find((item) => item.slug === slug);
+    // Within the first three resource links, the ones "More resources" shows.
+    const shown = post!.relatedPaths.filter((item) => BLOG_POSTS.some((other) => other.path === item)).slice(0, 3);
+    assert.ok(shown.includes(howTo), slug);
+  }
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const home = readFileSync(path.join(here, "..", "components", "public", "home-work.tsx"), "utf8");
+  assert.match(home, /href="\/guides\/track-ai-team-spend"[^>]*>\s*Track your team’s AI spend\s*</);
 });
 
 test("llms-full.txt includes page summaries", () => {
@@ -228,7 +260,7 @@ test("llms.txt cites a short brand-first path list", () => {
     "/",
     "/compare/junction-panel",
     "/solutions/ai-coding-spend-management",
-    "/blog/see-my-teams-ai-spend",
+    "/guides/track-ai-team-spend",
     "/solutions/ai-coding-seat-utilization",
     "/guides/see-plan-usage-and-waste",
     "/blog/what-is-ai-coding-observability",
