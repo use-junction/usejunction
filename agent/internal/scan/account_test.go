@@ -59,6 +59,25 @@ func TestStampObservedActivityKeepsUnchangedAttribution(t *testing.T) {
 	}
 }
 
+// Copilot rows split one day and model by repository; each keeps its own
+// attribution instead of being compared with its neighbour's totals.
+func TestStampObservedActivitySeparatesRepositories(t *testing.T) {
+	repoA := &types.RepositoryIdentity{Host: "github.com", Owner: "o", Name: "a"}
+	repoB := &types.RepositoryIdentity{Host: "github.com", Owner: "o", Name: "b"}
+	prev := []types.DailyUsage{
+		{Date: "2026-09-21", ToolName: "copilot", Model: "m", Source: "copilot_chat_sessions", Repository: repoA, AccountKey: "personal", Requests: 3},
+		{Date: "2026-09-21", ToolName: "copilot", Model: "m", Source: "copilot_chat_sessions", Repository: repoB, AccountKey: "personal", Requests: 1},
+	}
+	current := []types.DailyUsage{
+		{Date: "2026-09-21", ToolName: "copilot", Model: "m", Source: "copilot_chat_sessions", Repository: repoA, Requests: 3},
+		{Date: "2026-09-21", ToolName: "copilot", Model: "m", Source: "copilot_chat_sessions", Repository: repoB, Requests: 1},
+	}
+	out := StampObservedActivity(prev, current, "work")
+	if len(out) != 2 || out[0].AccountKey != "personal" || out[1].AccountKey != "personal" {
+		t.Fatalf("unchanged rows per repository should keep their account, got %#v", out)
+	}
+}
+
 func TestAccountFromRecordPrefersStableId(t *testing.T) {
 	got := AccountFromRecord(map[string]any{
 		"payload": map[string]any{"account_id": "acct-9", "email": "a@x.com"},

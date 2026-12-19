@@ -27,6 +27,7 @@ const CARDS = [
   { slug: "when-does-claude-usage-reset", title: "When does Claude usage reset?", from: "check-claude-team-usage", shot: "usejunction-limits" },
   { slug: "check-codex-usage-limits", title: "How to check Codex usage and limits", shot: "codex" },
   { slug: "claude-code-cost-usage-team", title: "Claude Code cost and usage for a team", from: "check-claude-team-usage", shot: "usejunction-limits" },
+  { slug: "codeburn-alternative-for-teams", title: "CodeBurn for teams: see every developer’s AI spend", shot: "work" },
   { slug: "see-plan-usage-and-waste", title: "How to see AI coding plan usage and seat waste", shot: "overview" },
   { slug: "see-team-ai-coding-usage", title: "See your team’s AI coding tool usage", shot: "usage" },
   { slug: "see-my-teams-ai-spend", title: "How to see your team’s AI spend", shot: "cost" },

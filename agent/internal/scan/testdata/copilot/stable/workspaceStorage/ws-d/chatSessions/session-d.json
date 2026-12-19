@@ -1,0 +1,1 @@
+{"version": 3, "sessionId": "session-d", "creationDate": 1770631199000, "requests": [{"requestId": "request_d1", "timestamp": 1770631200000, "modelId": "copilot/gpt-4.1", "message": {"text": "<placeholder>"}, "response": [{"value": "<placeholder>"}], "result": {"metadata": {"promptTokens": 1200, "outputTokens": 80}}}]}

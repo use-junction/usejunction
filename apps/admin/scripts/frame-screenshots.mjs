@@ -105,6 +105,13 @@ const SHOTS = {
     card("claude", [565, 460, 1280, 800]),
   ],
   "check-codex-usage-limits": [nw("codex", "chatgpt", [565, 470, 2256, 1720]), card("chatgpt", [565, 470, 1280, 800])],
+  // codeburn-terminal is the terminal screenshot from CodeBurn's own README (MIT, github.com/getagentseal/codeburn,
+  // assets/readme/terminal.png, read 2026-12-19): its demo numbers, cropped to the top of the window. 1179x853, so it is drawn at 1.5x.
+  "codeburn-alternative-for-teams": [
+    { name: "codeburn-terminal", frame: "none", backdrop: "none", width: 752, crop: [27, 22, 1126, 358] },
+    nw("work", "work", [565, 375, 2256, 705]),
+    card("work", [1922, 375, 880, 550]),
+  ],
   "see-plan-usage-and-waste": [
     nw("overview", "overview", [565, 560, 2256, 760]),
     nw("people", "people", [565, 500, 2256, 1520]),

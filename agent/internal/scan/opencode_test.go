@@ -298,3 +298,27 @@ func TestOpenCodeModelKey(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+func TestFinalizeOpenCodeUsagePricesReasoningAsOutput(t *testing.T) {
+	b := &types.DailyUsage{
+		ToolName:        "opencode",
+		Model:           "github-copilot/gpt-5",
+		InputTokens:     1_000_000,
+		OutputTokens:    1_000_000,
+		ReasoningTokens: 2_000_000,
+		CacheReadTokens: 4_000_000,
+	}
+	finalizeOpenCodeUsage(b)
+
+	r := rateForModel("gpt-5")
+	want := 1*r.InputPer1M + 3*r.OutputPer1M + 4*r.CacheReadPer1M
+	if diff := b.EstimatedCost - want; diff > 1e-9 || diff < -1e-9 {
+		t.Fatalf("opencode cost = %f, want %f (input in full, reasoning as output)", b.EstimatedCost, want)
+	}
+	if b.CostKind != types.CostKindEstimatedAPI {
+		t.Fatalf("cost kind = %q", b.CostKind)
+	}
+	if b.OutputTokens != 1_000_000 || b.ReasoningTokens != 2_000_000 {
+		t.Fatalf("token buckets must not change: %+v", b)
+	}
+}

@@ -3,7 +3,7 @@ package providers
 import (
 	"context"
 	"os"
-	"strings"
+	"path/filepath"
 
 	"github.com/usejunction/agent/internal/platformdirs"
 	"github.com/usejunction/agent/internal/scan"
@@ -37,8 +37,7 @@ func (p *ClineProvider) Detect(ctx context.Context) (*types.ToolStatus, error) {
 			continue
 		}
 		for _, e := range entries {
-			name := strings.ToLower(e.Name())
-			if p.matchesExtension(name) {
+			if e.IsDir() && p.matchesExtension(e.Name()) {
 				detected = true
 				break
 			}
@@ -48,6 +47,11 @@ func (p *ClineProvider) Detect(ctx context.Context) (*types.ToolStatus, error) {
 		}
 	}
 
+	// Cline's standalone and JetBrains builds keep the same task tree here.
+	if !detected && p.ID() == "cline" {
+		detected = dirExists(filepath.Join(platformdirs.Home(), ".cline", "data", "tasks"))
+	}
+
 	return &types.ToolStatus{
 		ToolName:   p.ID(),
 		Detected:   detected,
@@ -55,15 +59,11 @@ func (p *ClineProvider) Detect(ctx context.Context) (*types.ToolStatus, error) {
 	}, nil
 }
 
+// matchesExtension compares against the exact extension ids. A substring
+// match on "cline" detected Roo ("rooveterinaryinc.roo-cline") as Cline and
+// missed Cline itself ("saoudrizwan.claude-dev").
 func (p *ClineProvider) matchesExtension(dirName string) bool {
-	switch p.Tool {
-	case "cline":
-		return strings.Contains(dirName, "cline")
-	case "roo":
-		return strings.Contains(dirName, "roo") || strings.Contains(dirName, "rooveterinary")
-	default:
-		return strings.Contains(dirName, p.Tool)
-	}
+	return scan.IsClineExtensionDir(p.ID(), dirName)
 }
 
 func (p *ClineProvider) AccountIdentity(ctx context.Context) (*types.ToolAccount, error) {

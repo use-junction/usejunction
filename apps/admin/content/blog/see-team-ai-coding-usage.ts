@@ -34,10 +34,14 @@ export const SEE_TEAM_AI_CODING_USAGE_POST: BlogPost = {
     "Cursor Claude Copilot usage dashboard",
     "developer AI tool adoption",
     "AI coding tool usage by team",
+    // A few hundred searches a month each (Google Trends, 2026-12-17), and none was on the site.
+    "Claude Code team usage",
+    "Codex team usage",
+    "Claude Code spend",
   ],
   topics: ["Usage analytics", "Adoption", "Cursor", "Claude Code", "Copilot", "Codex"],
   publishedAt: "2026-07-19",
-  updatedAt: "2026-12-01",
+  updatedAt: "2026-12-19",
   readingMinutes: 2,
   author: DINUDA_YAGGAHAVITA,
   heroImage: images.usage,
@@ -104,6 +108,16 @@ export const SEE_TEAM_AI_CODING_USAGE_POST: BlogPost = {
       question: "How do I see my team’s AI usage?",
       answer:
         "Each person runs one command, then Usage shows every AI coding tool and model your team uses, Adoption shows who used AI each week, and each person’s page shows their own plans. Each vendor’s admin page only shows its own tool.",
+    },
+    {
+      question: "How do I see Claude Code usage and spend for my whole team?",
+      answer:
+        "Each developer runs one command and signs in. Usage then shows Claude Code requests, tokens and estimated cost for the team and per person. Claude’s admin pages show Claude only, and miss anyone on a personal plan.",
+    },
+    {
+      question: "How do I see Codex usage for my team?",
+      answer:
+        "The same way. Codex usage is read from each developer’s machine, so it shows per person beside Claude Code, Cursor and Copilot. A ChatGPT workspace admin sees totals, not each person’s Codex use.",
     },
     {
       question: "Is this a time tracker?",
