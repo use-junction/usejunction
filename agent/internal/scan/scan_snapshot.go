@@ -298,11 +298,22 @@ func AggregatesForTools(snap ScanSnapshot, toolNames ...string) []types.DailyUsa
 
 // CollectJSONLWatermarks walks roots for *.jsonl and returns path→watermark.
 func CollectJSONLWatermarks(roots []string) (map[string]SourceWatermark, []string, error) {
+	return collectWatermarks(roots, func(path string) bool { return filepath.Ext(path) == ".jsonl" })
+}
+
+// CollectCodexRolloutWatermarks is CollectJSONLWatermarks for Codex rollouts:
+// it also watches compressed *.jsonl.zst files. Keys keep the "jsonl:" prefix
+// so deleted-file checks and stale cleanup treat both forms alike.
+func CollectCodexRolloutWatermarks(roots []string) (map[string]SourceWatermark, []string, error) {
+	return collectWatermarks(roots, isCodexRolloutFile)
+}
+
+func collectWatermarks(roots []string, accept func(path string) bool) (map[string]SourceWatermark, []string, error) {
 	out := map[string]SourceWatermark{}
 	keys := make([]string, 0)
 	for _, root := range roots {
 		_ = filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
-			if err != nil || info.IsDir() || filepath.Ext(path) != ".jsonl" {
+			if err != nil || info.IsDir() || !accept(path) {
 				return nil
 			}
 			wm := SourceWatermark{Path: path, Size: info.Size(), ModTime: info.ModTime().UTC().Unix()}

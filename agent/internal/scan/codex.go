@@ -2,7 +2,6 @@ package scan
 
 import (
 	"encoding/json"
-	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -37,8 +36,8 @@ type codexSessionState struct {
 	flowSeen  map[string]bool
 }
 
-// ScanCodex walks ~/.codex/sessions (+ archived_sessions) JSONL using
-// cumulative total_token_usage deltas.
+// ScanCodex walks ~/.codex/sessions (+ archived_sessions) rollouts (.jsonl and
+// .jsonl.zst) using cumulative total_token_usage deltas.
 // Sessions are attributed to "codex" or "codex-work" via session_meta.originator.
 // When forceFull is false and no session JSONL changed since the last snapshot,
 // prior aggregates are reused.
@@ -47,7 +46,7 @@ func ScanCodex(codexHome string, forceFull bool) ([]types.DailyUsage, error) {
 		filepath.Join(codexHome, "sessions"),
 		filepath.Join(codexHome, "archived_sessions"),
 	}
-	current, keys, _ := CollectJSONLWatermarks(dirs)
+	current, keys, _ := CollectCodexRolloutWatermarks(dirs)
 	snap, _ := LoadScanSnapshot()
 	if !forceFull && JSONLSourcesUnchanged(snap, dirs, current, keys) {
 		if rows := AggregatesForTools(snap, codexToolName, codexWorkToolName); len(rows) > 0 || len(keys) == 0 {
@@ -59,14 +58,8 @@ func ScanCodex(codexHome string, forceFull bool) ([]types.DailyUsage, error) {
 	buckets := map[string]*types.DailyUsage{}
 	accountFiles := snap.cloneAccountFiles()
 	signedIn := SignedInAccount(codexToolName)
-	for _, root := range dirs {
-		_ = filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
-			if err != nil || info.IsDir() || !strings.HasSuffix(path, ".jsonl") {
-				return nil
-			}
-			processCodexFile(path, buckets, accountFiles, signedIn)
-			return nil
-		})
+	for _, path := range codexRolloutFiles(dirs) {
+		processCodexFile(path, buckets, accountFiles, signedIn)
 	}
 
 	result := make([]types.DailyUsage, 0, len(buckets))
@@ -135,19 +128,30 @@ func processCodexFile(path string, buckets map[string]*types.DailyUsage, account
 	}
 	var repository *types.RepositoryIdentity
 
-	f, err := os.Open(path)
+	f, err := openCodexRollout(path)
 	if err != nil {
 		return
 	}
 	defer f.Close()
 
+	// A forked (or spawned) rollout starts by copying the parent's records,
+	// token_count totals included. Those are the parent's usage, not this one's.
+	var replay *codexForkReplay
 	_ = forEachJSONLLine(f, defaultJSONLMaxKeep, func(line []byte) error {
 		var row map[string]any
 		if json.Unmarshal(line, &row) != nil {
 			return nil
 		}
 
-		if originator := codexOriginatorFromRow(row); originator != "" {
+		replaying := false
+		switch {
+		case replay != nil:
+			replaying = replay.isReplay(row)
+		case codexForkParent(row) != "":
+			replay = startCodexForkReplay(row)
+		}
+
+		if originator := codexOriginatorFromRow(row); originator != "" && !replaying {
 			state.originator = originator
 			state.toolName = codexToolNameFromOriginator(originator)
 		}
@@ -159,6 +163,12 @@ func processCodexFile(path string, buckets map[string]*types.DailyUsage, account
 		}
 		if model := codexModelFromRow(row); model != "" {
 			state.lastModel = model
+		}
+		if replaying {
+			// Start the delta from the parent's last total so the fork's first
+			// own token_count counts only its new usage.
+			seedCodexReplayTotal(row, state)
+			return nil
 		}
 
 		if name := codexToolCallName(row); name != "" {
