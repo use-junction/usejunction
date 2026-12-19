@@ -366,16 +366,25 @@ func repositoryForSessionFile(path string) *types.RepositoryIdentity {
 		if cwd == "" || IsPrivacyProtectedPath(cwd) {
 			return nil
 		}
-		command := exec.Command("git", "-C", cwd, "config", "--get", "remote.origin.url")
-		remote, err := command.Output()
-		if err != nil {
-			found = nil
-			return errStopJSONL
-		}
-		found = normalizeRemote(strings.TrimSpace(string(remote)))
+		found = repositoryForDir(cwd)
 		return errStopJSONL
 	})
 	return found
+}
+
+// repositoryForDir returns the origin remote of the git checkout at dir.
+func repositoryForDir(dir string) *types.RepositoryIdentity {
+	if dir == "" || IsPrivacyProtectedPath(dir) {
+		return nil
+	}
+	if st, err := os.Stat(dir); err != nil || !st.IsDir() {
+		return nil
+	}
+	remote, err := exec.Command("git", "-C", dir, "config", "--get", "remote.origin.url").Output()
+	if err != nil {
+		return nil
+	}
+	return normalizeRemote(strings.TrimSpace(string(remote)))
 }
 
 // IsPrivacyProtectedPath reports whether path sits under a macOS TCC-gated

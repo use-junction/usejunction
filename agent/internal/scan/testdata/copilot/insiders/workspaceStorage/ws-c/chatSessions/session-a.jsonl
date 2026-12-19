@@ -1,0 +1,20 @@
+{"kind":0,"v":{"version":3,"creationDate":1779197220500,"initialLocation":"panel","responderUsername":"<placeholder>","sessionId":"session-a","hasPendingEdits":false,"requests":[],"pendingRequests":[]}}
+{"kind":2,"k":["requests"],"v":[{"requestId":"request_a1","timestamp":1779197221000,"modelId":"copilot/gpt-5.2-codex","message":{"text":"<placeholder>"},"variableData":{"variables":[]},"response":[]}]}
+{"kind":1,"k":["customTitle"],"v":"<placeholder>"}
+{"kind":1,"k":["requests",0,"contentReferences"],"v":[]}
+{"kind":1,"k":["requests",0,"completionTokens"],"v":1173}
+{"kind":2,"k":["requests",0,"response"],"v":[{"kind":"thinking","value":"<placeholder>"},{"value":"<placeholder>"}]}
+{"kind":2,"k":["pendingRequests"],"v":[{"id":"<placeholder>"}]}
+{"kind":1,"k":["inputState","inputText"],"v":"<placeholder>"}
+{"kind":1,"k":["requests",0,"result"],"v":{"timings":{"firstProgress":7956,"totalElapsed":71125},"metadata":{"cacheKey":"<placeholder>","promptTokens":54765,"outputTokens":5845,"resolvedModel":"gpt-5.2-codex","renderedUserMessage":[{"type":1,"text":"<placeholder>"}],"responseId":"<placeholder>","sessionId":"session-a","agentId":"<placeholder>"},"details":"<placeholder>"}}
+{"kind":1,"k":["requests",0,"followups"],"v":[]}
+{"kind":1,"k":["requests",0,"modelState"],"v":{"value":1,"completedAt":1779197300000}}
+{"kind":1,"k":["requests",0,"completionTokens"],"v":7018}
+{"kind":1,"k":["requests",0,"elapsedMs"],"v":71404}
+{"kind":2,"k":["requests",0,"response"],"v":[{"value":"<placeholder>"}]}
+{"kind":2,"k":["requests"],"v":[{"requestId":"request_a2","timestamp":1779197400000,"modelId":"copilot/gpt-5.2-codex","message":{"text":"<placeholder>"},"response":[]}]}
+{"kind":2,"k":["pendingRequests"],"v":null}
+{"kind":2,"k":["requests"],"v":[{"requestId":"request_a3","timestamp":1779283800000,"modelId":"copilot/claude-sonnet-4.6","message":{"text":"<placeholder>"},"response":[]}]}
+{"kind":1,"k":["requests",2,"result"],"v":{"timings":{"firstProgress":3406,"totalElapsed":22671},"metadata":{"promptTokens":57383,"outputTokens":236,"sessionId":"session-a","agentId":"<placeholder>"},"details":"<placeholder>"}}
+{"kind":1,"k":["requests",2,"completionTokens"],"v":1259}
+"not json is skipped"

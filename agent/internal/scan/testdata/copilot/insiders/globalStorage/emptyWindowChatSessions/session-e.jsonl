@@ -1,0 +1,3 @@
+{"kind":0,"v":{"version":3,"creationDate":1780560000000,"sessionId":"session-e","requests":[]}}
+{"kind":2,"v":[{"requestId":"request_e1","modelId":"copilot/gpt-5-mini","message":{"text":"<placeholder>"},"response":[]}]}
+{"kind":1,"k":["requests",0,"result"],"v":{"metadata":{"promptTokens":500,"outputTokens":40}}}
