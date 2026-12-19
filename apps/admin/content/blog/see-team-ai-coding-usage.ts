@@ -37,7 +37,7 @@ export const SEE_TEAM_AI_CODING_USAGE_POST: BlogPost = {
   ],
   topics: ["Usage analytics", "Adoption", "Cursor", "Claude Code", "Copilot", "Codex"],
   publishedAt: "2026-07-19",
-  updatedAt: "2026-12-01",
+  updatedAt: "2026-12-04",
   readingMinutes: 2,
   author: DINUDA_YAGGAHAVITA,
   heroImage: images.usage,

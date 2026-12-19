@@ -1,22 +1,37 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getIndexNowKey, submitAllUrls } from "@/lib/public/indexnow";
+import { getIndexNowKey, indexNowUrls, submitUrls } from "@/lib/public/indexnow";
 
 /**
- * Trigger IndexNow submission of all public URLs.
- * Guarded by the IndexNow key: pass it as ?key=... or x-indexnow-key header.
- * Intended to be called after a production deploy (e.g. from CI).
+ * Tell IndexNow which public pages changed. Called by .github/workflows/indexnow.yml after
+ * each production deploy with ?since=<previous deploy day>; without `since` it submits every page.
+ *
+ * Guarded by CRON_SECRET, not the IndexNow key: that key is public at /indexnow-key.txt by design.
  */
+function authorize(request: NextRequest): NextResponse | null {
+  const secret = process.env.CRON_SECRET;
+  if (!secret && process.env.NODE_ENV === "production") {
+    return NextResponse.json({ error: "CRON_SECRET is not configured" }, { status: 503 });
+  }
+  if (request.headers.get("authorization") !== `Bearer ${secret || "development-cron"}`) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+  return null;
+}
+
 export async function POST(request: NextRequest) {
-  const key = getIndexNowKey();
-  if (!key) {
+  const denied = authorize(request);
+  if (denied) return denied;
+
+  if (!getIndexNowKey()) {
     return NextResponse.json({ error: "IndexNow is not configured." }, { status: 503 });
   }
 
-  const provided = request.nextUrl.searchParams.get("key") ?? request.headers.get("x-indexnow-key");
-  if (provided !== key) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  const since = request.nextUrl.searchParams.get("since") ?? undefined;
+  if (since !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(since)) {
+    return NextResponse.json({ error: "since must be YYYY-MM-DD" }, { status: 400 });
   }
 
-  const result = await submitAllUrls();
-  return NextResponse.json(result, { status: result.ok ? 200 : 502 });
+  const urls = indexNowUrls(since);
+  const result = await submitUrls(urls);
+  return NextResponse.json({ ...result, since: since ?? null, urls }, { status: result.ok ? 200 : 502 });
 }

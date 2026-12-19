@@ -28,9 +28,11 @@ Never brand publicly as bare “Junction.”
   - Request indexing for `/`, `/compare/junction-panel`, `/llms.txt`, priority solutions/guides
   - After a homepage brand/title change, inspect `/`, confirm Google's selected canonical is `https://usejunction.dev/`, and request indexing once. Repeated requests do not speed up recrawling.
 4. Bing Webmaster Tools — import from GSC or submit the same sitemap
-5. IndexNow — after each deploy that changes public URLs, ping:
-  - `curl -X POST "https://usejunction.dev/api/indexnow?key=$INDEXNOW_KEY"`
+5. IndexNow — `.github/workflows/indexnow.yml` pings after every successful Vercel production deploy, with the pages whose sitemap lastmod is on or after the day before the previous production deploy. So **bump `updatedAt` when you change a page**, or it isn't resubmitted.
+  - By hand (every page, or `?since=YYYY-MM-DD`): `curl -X POST -H "Authorization: Bearer $CRON_SECRET" "https://usejunction.dev/api/indexnow?since=2026-12-01"`, or run the IndexNow workflow from the Actions tab
+  - The endpoint takes `CRON_SECRET`, not the IndexNow key: the key is public at `https://usejunction.dev/indexnow-key.txt` by design
   - Confirm `https://usejunction.dev/indexnow-key.txt` returns the key
+  - Submissions show in Bing Webmaster Tools → IndexNow once the site is verified there (step 4)
 6. Verify fetch:
   - `/` returns `200` to both a normal browser user agent and Googlebot
   - Raw homepage HTML contains exactly one `<title>`: `UseJunction — AI Coding Spend & Usage for Claude, Cursor & Codex`
