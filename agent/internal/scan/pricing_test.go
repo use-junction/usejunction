@@ -79,13 +79,13 @@ func TestHasListPriceTellsTableEntriesFromTheDefaultRate(t *testing.T) {
 
 func TestBillableInputTokensPerToolRule(t *testing.T) {
 	// input 1000, cache read 400.
-	subtract := []string{"codex", "codex-work", "copilot", "cursor", "some-new-tool", ""}
+	subtract := []string{"codex", "codex-work", "cursor", "some-new-tool", ""}
 	for _, tool := range subtract {
 		if got := BillableInputTokens(tool, 1000, 400); got != 600 {
 			t.Errorf("%q counts cache inside input; billable = %d, want 600", tool, got)
 		}
 	}
-	keep := []string{"claude", "claude-code", "Claude", "opencode", "antigravity", "cline", "roo", " OpenCode "}
+	keep := []string{"claude", "claude-code", "Claude", "opencode", "antigravity", "cline", "roo", "copilot", " OpenCode "}
 	for _, tool := range keep {
 		if got := BillableInputTokens(tool, 1000, 400); got != 1000 {
 			t.Errorf("%q reports input without cache; billable = %d, want 1000", tool, got)

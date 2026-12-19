@@ -65,6 +65,16 @@ func EditorUserDirs() []string {
 	}
 }
 
+// VSCodeUserDirs returns the VS Code profiles that ship Copilot Chat:
+// stable, Insiders and VSCodium.
+func VSCodeUserDirs() []string {
+	return []string{
+		EditorUserDir("Code"),
+		EditorUserDir("Code - Insiders"),
+		EditorUserDir("VSCodium"),
+	}
+}
+
 func GlobalStorageRoots() []string {
 	roots := make([]string, 0, 3)
 	for _, userDir := range EditorUserDirs() {

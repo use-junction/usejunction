@@ -17,27 +17,48 @@ type CopilotProvider struct{}
 func (p *CopilotProvider) ID() string { return "copilot" }
 
 func (p *CopilotProvider) Detect(ctx context.Context) (*types.ToolStatus, error) {
-	roots := platformdirs.ExtensionRoots()
-	detected := false
-	configPath := ""
-	for _, root := range roots {
+	configPath := copilotExtensionDir()
+	if configPath == "" {
+		configPath = copilotChatStorageDir()
+	}
+	detected := configPath != ""
+	return &types.ToolStatus{ToolName: p.ID(), Detected: detected, Configured: detected, ConfigPath: configPath}, nil
+}
+
+// copilotExtensionDir finds an installed github.copilot* extension folder.
+func copilotExtensionDir() string {
+	for _, root := range platformdirs.ExtensionRoots() {
 		entries, err := os.ReadDir(root)
 		if err != nil {
 			continue
 		}
 		for _, entry := range entries {
-			name := strings.ToLower(entry.Name())
-			if strings.HasPrefix(name, "github.copilot-") || strings.HasPrefix(name, "github.copilot-chat-") {
-				detected = true
-				configPath = filepath.Join(root, entry.Name())
-				break
+			if strings.HasPrefix(strings.ToLower(entry.Name()), "github.copilot-") {
+				return filepath.Join(root, entry.Name())
 			}
 		}
-		if detected {
-			break
+	}
+	return ""
+}
+
+// copilotChatStorageDir finds Copilot Chat data in a VS Code profile. Copilot
+// Chat now ships inside VS Code, so there may be no extension folder at all.
+func copilotChatStorageDir() string {
+	for _, userDir := range platformdirs.VSCodeUserDirs() {
+		dir := filepath.Join(userDir, "globalStorage", "github.copilot-chat")
+		if st, err := os.Stat(dir); err == nil && st.IsDir() {
+			return dir
 		}
 	}
-	return &types.ToolStatus{ToolName: p.ID(), Detected: detected, Configured: detected, ConfigPath: configPath}, nil
+	for _, userDir := range platformdirs.VSCodeUserDirs() {
+		matches, _ := filepath.Glob(filepath.Join(userDir, "workspaceStorage", "*", "chatSessions"))
+		for _, dir := range matches {
+			if st, err := os.Stat(dir); err == nil && st.IsDir() {
+				return filepath.Join(userDir, "workspaceStorage")
+			}
+		}
+	}
+	return ""
 }
 
 func (p *CopilotProvider) AccountIdentity(ctx context.Context) (*types.ToolAccount, error) {

@@ -574,7 +574,7 @@ func emailOf(acc *types.ToolAccount) string {
 
 func guessSignedInAccount(row types.DailyUsage) bool {
 	switch strings.TrimSpace(row.Source) {
-	case "cursor_local", "opencode_local", "opencode_usage", "antigravity_local", "antigravity_usage", "copilot_traces":
+	case "cursor_local", "opencode_local", "opencode_usage", "antigravity_local", "antigravity_usage", "copilot_traces", "copilot_chat_sessions":
 		return false
 	default:
 		return true

@@ -151,7 +151,11 @@ func activityGrain(row types.DailyUsage) string {
 	if source == "" {
 		source = "local_scan"
 	}
-	return strings.Join([]string{row.ToolName, row.Date, row.Model, source}, "|")
+	grain := []string{row.ToolName, row.Date, row.Model, source}
+	if repo := row.Repository; repo != nil {
+		grain = append(grain, repo.Host+"/"+repo.Owner+"/"+repo.Name)
+	}
+	return strings.Join(grain, "|")
 }
 
 func activityChanged(prev, next types.DailyUsage) bool {
