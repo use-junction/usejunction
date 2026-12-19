@@ -22,6 +22,7 @@ const CARDS = [
   { slug: "claude-team-usage-limits", title: "Claude Team usage limits, and how to see everyone’s", from: "check-claude-team-usage", shot: "usejunction-limits" },
   { slug: "claude-enterprise-analytics-api", title: "Claude Analytics API: who gets it, and what Team can use", from: "check-claude-team-usage", shot: "claude-code-export" },
   { slug: "codexbar-for-teams", title: "CodexBar for teams: every developer’s limits", shot: "limits" },
+  { slug: "codeburn-alternative-for-teams", title: "CodeBurn for teams: see every developer’s AI spend", shot: "work" },
   { slug: "see-plan-usage-and-waste", title: "How to see AI coding plan usage and seat waste", shot: "overview" },
   { slug: "see-team-ai-coding-usage", title: "See your team’s AI coding tool usage", shot: "usage" },
   { slug: "see-my-teams-ai-spend", title: "How to see your team’s AI spend", shot: "cost" },

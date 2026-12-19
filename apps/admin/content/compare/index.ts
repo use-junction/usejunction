@@ -128,6 +128,7 @@ export const compareCodexbar: ContentPage = {
     "/solutions/ai-coding-spend-management",
     "/solutions/ai-coding-seat-utilization",
     "/for/codex",
+    "/blog/codeburn-alternative-for-teams",
     "/guides/see-plan-usage-and-waste",
   ],
 };
@@ -513,6 +514,7 @@ export const compareCcusage: ContentPage = {
   ],
   relatedPaths: [
     "/for/claude-code",
+    "/blog/codeburn-alternative-for-teams",
     "/compare/codexbar",
     "/guides/see-team-ai-coding-usage",
     "/solutions/ai-coding-spend-management",

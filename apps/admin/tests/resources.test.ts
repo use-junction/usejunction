@@ -15,6 +15,7 @@ const LIVE_URLS = {
   "check-claude-team-usage": "/blog/check-claude-team-usage",
   "claude-for-startups-team-seats": "/blog/claude-for-startups-team-seats",
   "codexbar-for-teams": "/blog/codexbar-for-teams",
+  "codeburn-alternative-for-teams": "/blog/codeburn-alternative-for-teams",
   "see-my-teams-ai-spend": "/blog/see-my-teams-ai-spend",
   "ai-coding-observability-vs-jellyfish-dx-linearb": "/blog/ai-coding-observability-vs-jellyfish-dx-linearb",
   "what-is-ai-coding-observability": "/blog/what-is-ai-coding-observability",
