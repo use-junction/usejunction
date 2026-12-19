@@ -325,8 +325,11 @@ func finalizeOpenCodeUsage(b *types.DailyUsage) {
 		return
 	}
 	if (b.InputTokens + b.OutputTokens + b.CacheReadTokens + b.ReasoningTokens) > 0 {
+		// OpenCode counts reasoning beside output (tokens.total = input + output
+		// + reasoning + cache.read + cache.write), and providers bill reasoning
+		// as output, so price both at the output rate.
 		b.EstimatedCost = EstimateCostForTool(
-			"opencode", b.Model, b.InputTokens, b.OutputTokens, b.CacheReadTokens, b.CacheWriteTokens,
+			"opencode", b.Model, b.InputTokens, b.OutputTokens+b.ReasoningTokens, b.CacheReadTokens, b.CacheWriteTokens,
 		)
 		if b.EstimatedCost > 0 {
 			b.CostKind = types.CostKindEstimatedAPI
