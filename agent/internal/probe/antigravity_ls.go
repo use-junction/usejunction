@@ -16,7 +16,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/usejunction/agent/internal/platformdirs"
 	"github.com/usejunction/agent/internal/scan"
 	"github.com/usejunction/agent/internal/types"
 )
@@ -52,70 +51,75 @@ func SetAntigravityLSEndpointForTest(baseURL, csrf string) (restore func()) {
 }
 
 // ScanAntigravityUsageFromLS asks the live Antigravity language server for
-// generator metadata (tokens + model + responseId) for each local cascade id.
-// Soft-fails when the IDE is closed or the LS is unreachable.
+// generator metadata (tokens + model + responseId) for each conversation that
+// has no .db (a .db is read locally), keeps the answers per conversation in the
+// scan snapshot, and returns usage rows for every kept conversation. With the
+// IDE closed or the LS unreachable it returns the kept rows.
 func ScanAntigravityUsageFromLS(ctx context.Context) ([]types.DailyUsage, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	ep, err := discoverAntigravityLSEndpoint()
-	if err != nil || ep == nil {
-		return nil, err
-	}
+	fetched, err := fetchAntigravityLiveGenerations(ctx, scan.AntigravityLiveTargets())
+	return scan.AntigravityLiveUsage(fetched), err
+}
 
-	cascades := antigravityCascadeIDs()
-	if len(cascades) == 0 {
+func fetchAntigravityLiveGenerations(ctx context.Context, targets []scan.AntigravityLiveTarget) (map[string][]scan.AntigravityGeneration, error) {
+	if len(targets) == 0 {
 		return nil, nil
 	}
-
+	ep, err := discoverAntigravityLSEndpoint()
+	if err != nil || ep == nil {
+		return nil, nil // IDE closed: not an error
+	}
 	client := &http.Client{Timeout: 8 * time.Second}
-	buckets := map[string]*types.DailyUsage{}
-	seen := map[string]bool{}
-	for _, cascadeID := range cascades {
+	out := map[string][]scan.AntigravityGeneration{}
+	for _, target := range targets {
 		select {
 		case <-ctx.Done():
-			return finalizeAntigravityLSBuckets(buckets), ctx.Err()
+			return out, ctx.Err()
 		default:
 		}
-		events, err := fetchAntigravityGeneratorMetadata(ctx, client, ep, cascadeID)
+		events, err := fetchAntigravityGeneratorMetadata(ctx, client, ep, target.CascadeID)
 		if err != nil {
 			continue
 		}
-		for _, ev := range events {
-			if ev.ResponseID != "" {
-				if seen[ev.ResponseID] {
-					continue
-				}
-				seen[ev.ResponseID] = true
-			}
-			key := ev.Date + "|" + ev.Model
-			b := buckets[key]
-			if b == nil {
-				b = &types.DailyUsage{
-					Date:               ev.Date,
-					ToolName:           "antigravity",
-					Model:              ev.Model,
-					Source:             antigravityUsageSource,
-					MetricKind:         types.MetricKindUsage,
-					TokenSemantics:     types.TokenSemanticsVendor,
-					CalculationVersion: "usage-v2",
-					Verified:           false,
-				}
-				buckets[key] = b
-			}
-			b.InputTokens += ev.Input
-			b.OutputTokens += ev.Output
-			b.CacheReadTokens += ev.CacheRead
-			b.CacheWriteTokens += ev.CacheWrite
-			b.ReasoningTokens += ev.Reasoning
-			b.Requests++
+		fallback := ""
+		if !target.ModTime.IsZero() {
+			fallback = target.ModTime.UTC().Format("2006-01-02")
 		}
+		gens := make([]scan.AntigravityGeneration, 0, len(events))
+		for i, ev := range events {
+			g := scan.AntigravityGeneration{
+				Key:        ev.ResponseID,
+				ResponseID: ev.ResponseID,
+				Date:       ev.Date,
+				Model:      ev.Model,
+				Input:      ev.Input,
+				Output:     ev.Output,
+				CacheRead:  ev.CacheRead,
+				CacheWrite: ev.CacheWrite,
+				Reasoning:  ev.Reasoning,
+			}
+			if g.Key == "" {
+				g.Key = "idx:" + strconv.Itoa(i)
+			}
+			if g.Date == "" {
+				// No createdAt: date from the conversation file, never today.
+				g.Date = fallback
+				g.DateEstimated = true
+			}
+			if g.Date == "" {
+				continue
+			}
+			gens = append(gens, g)
+		}
+		out[target.CascadeID] = gens
 	}
-	return finalizeAntigravityLSBuckets(buckets), nil
+	return out, nil
 }
 
 type antigravityLSUsageEvent struct {
-	Date       string
+	Date       string // "" when the server sent no createdAt
 	Model      string
 	Input      int
 	Output     int
@@ -123,14 +127,6 @@ type antigravityLSUsageEvent struct {
 	CacheWrite int
 	Reasoning  int
 	ResponseID string
-}
-
-func finalizeAntigravityLSBuckets(buckets map[string]*types.DailyUsage) []types.DailyUsage {
-	out := make([]types.DailyUsage, 0, len(buckets))
-	for _, b := range buckets {
-		out = append(out, *b)
-	}
-	return out
 }
 
 func discoverAntigravityLSEndpoint() (*antigravityLSEndpoint, error) {
@@ -233,49 +229,6 @@ func parseAntigravityLSMainLog(path string) (*antigravityLSEndpoint, error) {
 	}, nil
 }
 
-func antigravityCascadeIDs() []string {
-	seen := map[string]bool{}
-	var out []string
-	add := func(id string) {
-		id = strings.TrimSpace(id)
-		if id == "" || seen[id] {
-			return
-		}
-		seen[id] = true
-		out = append(out, id)
-	}
-	for _, root := range platformdirs.GeminiAntigravityRoots() {
-		brain := filepath.Join(root, "brain")
-		entries, err := os.ReadDir(brain)
-		if err == nil {
-			for _, ent := range entries {
-				if ent.IsDir() {
-					add(ent.Name())
-				}
-			}
-		}
-		conv := filepath.Join(root, "conversations")
-		entries, err = os.ReadDir(conv)
-		if err != nil {
-			continue
-		}
-		for _, ent := range entries {
-			if ent.IsDir() {
-				continue
-			}
-			name := ent.Name()
-			switch {
-			case strings.HasSuffix(name, ".pb"):
-				add(strings.TrimSuffix(name, ".pb"))
-			case strings.HasSuffix(name, ".db"):
-				add(strings.TrimSuffix(name, ".db"))
-			}
-		}
-	}
-	sort.Strings(out)
-	return out
-}
-
 func fetchAntigravityGeneratorMetadata(ctx context.Context, client *http.Client, ep *antigravityLSEndpoint, cascadeID string) ([]antigravityLSUsageEvent, error) {
 	body, _ := json.Marshal(map[string]string{"cascadeId": cascadeID})
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, ep.BaseURL+antigravityLSGeneratorPath, bytes.NewReader(body))
@@ -368,7 +321,7 @@ func parseAntigravityGeneratorMetadataItem(raw json.RawMessage) (antigravityLSUs
 		model = "unknown"
 	}
 
-	date := time.Now().UTC().Format("2006-01-02")
+	date := ""
 	if item.ChatModel.ChatStartMetadata != nil {
 		if created := strings.TrimSpace(item.ChatModel.ChatStartMetadata.CreatedAt); created != "" {
 			if t, err := time.Parse(time.RFC3339Nano, created); err == nil {
