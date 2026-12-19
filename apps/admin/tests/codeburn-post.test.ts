@@ -78,14 +78,27 @@ test("what CodeBurn does better is one table row each, not a section", () => {
   assert.match(tableRow("Tools it reads")[1]!, /^42$/);
   assert.match(tableRow("Tools it reads")[2]!, /^9\b/);
   assert.deepEqual(tableRow("Finds wasted tokens").slice(1), ["Yes, with codeburn optimize", "No"]);
-  assert.match(tableRow("Price")[1]!, /Free, MIT/);
-  // Per-PR cost is not unique to us: CodeBurn has it for one developer.
-  assert.equal(tableRow("Cost per pull request")[1], "Your own");
+  assert.match(tableRow("Price")[1]!, /CLI free and MIT/);
+  // Cost per pull request is no longer ours alone (CodeBurn Teams pitches it), so the table leads on
+  // what a team can use today and on each person's plan limits and seats.
+  assert.match(tableRow("Plan limits and seats")[2]!, /Everyone’s limits/);
 
   // One heading, one table, and nothing else between the ask and the questions.
   assert.deepEqual(post.blocks.map((block) => block.type), ["heading", "table"]);
   // No claims we have not measured: nobody has run the two side by side.
   assert.doesNotMatch(JSON.stringify(post), /matched exactly|numbers match|drop-in/i);
+});
+
+test("the CodeBurn post doesn't say CodeBurn has no team product: it has a paid Teams beta", () => {
+  const post = codeburnPost();
+  // Maintainer, Discussion #668 (2026-09-14): "The CLI stays free; Teams is the paid part". codeburn.app/teams
+  // is a beta sign-up. Answer engines quote FAQ answers, so a "no team plan" line would be repeated as fact.
+  const text = JSON.stringify(post);
+  assert.doesNotMatch(text, /no team (plan|mode)|no paid tier|no paid plan/i);
+  const answer = post.faq?.find((item) => item.question === "Is there a CodeBurn for teams?")?.answer ?? "";
+  assert.match(answer, /^Not yet\. CodeBurn Teams is a paid tier in beta/);
+  assert.match(tableRow("A team view")[1]!, /beta/);
+  assert.match(post.answer, /CodeBurn Teams/);
 });
 
 test("the CodeBurn post links to live pages, and the other CLI comparisons link to it", () => {

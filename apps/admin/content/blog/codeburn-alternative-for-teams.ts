@@ -7,7 +7,9 @@ import { TEAM_PRICE_PER_DEV_USD, USER_LIMIT_FREE } from "@/lib/saas-billing/enti
 const slug = "codeburn-alternative-for-teams";
 
 // CodeBurn facts are from its README at version 0.9.29, read on 2026-12-19. It ships often: check them again
-// before editing (the tool count, the pairing and export commands, the licence).
+// before editing (the tool count, the pairing and export commands, the licence). CodeBurn Teams is a paid tier in
+// beta sign-up at codeburn.app/teams ("The CLI stays free; Teams is the paid part", maintainer, Discussion #668,
+// 2026-09-14), with no price or date as of 2026-12-19. Update the Teams lines when it launches.
 const images = {
   codeburn: shot(slug, "codeburn-terminal", "CodeBurn’s terminal dashboard, from its README: one developer’s cost today, by day, by project and by activity", 752, 239),
   work: shot(slug, "work", "UseJunction Work page for Northwind Labs, an example team: $1,109.01 of AI spend in 90 days by repository, with $788.02 on merged work, $149.53 open and $171.46 on work that is not moving", 752, 235),
@@ -21,9 +23,9 @@ export const CODEBURN_ALTERNATIVE_FOR_TEAMS_POST: BlogPost = {
   description:
     "CodeBurn shows one developer their own AI coding spend. How far it goes for a team, and how to see everyone’s spend by person, repository and pull request.",
   answer:
-    "CodeBurn is a free, MIT-licensed tool that shows one developer their own AI coding spend from the files on their machine. It has no account, no server and no team mode. A team can pair machines on one local network or collect an export from each developer, and add the numbers up by hand. To see every developer’s spend in one place, each person installs UseJunction’s agent and signs in. The team then sees spend by person, repository and pull request, and whether the work merged. Developers can keep CodeBurn for themselves.",
+    "CodeBurn is a free, MIT-licensed tool that shows one developer their own AI coding spend from the files on their machine. Its paid team product, CodeBurn Teams, is a beta sign-up with no price or launch date yet. Today a team can pair machines on one local network or collect an export from each developer, and add the numbers up by hand. To see every developer’s spend in one place, each person installs UseJunction’s agent and signs in. The team then sees spend by person, repository and pull request, and whether the work merged. Developers can keep CodeBurn for themselves.",
   takeaways: [
-    "CodeBurn is for one developer. It has no account, server or team mode.",
+    "CodeBurn is for one developer. Its paid Teams tier is a beta sign-up with no launch date.",
     "For a team it offers pairing on one local network, or an export from each laptop.",
     "A team view needs every developer’s numbers in one place, matched to pull requests.",
   ],
@@ -95,16 +97,16 @@ export const CODEBURN_ALTERNATIVE_FOR_TEAMS_POST: BlogPost = {
         ["For", "One developer", "The team"],
         ["Tools it reads", "42", "9, with Claude Code, Codex, Cursor and Copilot"],
         ["Finds wasted tokens", "Yes, with codeburn optimize", "No"],
-        ["More than one person", "One network, or exports", "Everyone, anywhere, with history"],
-        ["Cost per pull request", "Your own", "The team’s, and whether it merged"],
-        ["Price", "Free, MIT licensed", `Free for ${USER_LIMIT_FREE} seats, then $${TEAM_PRICE_PER_DEV_USD} a developer a month`],
+        ["A team view", "Teams, paid, in beta sign-up", "Today, per person, with history"],
+        ["Plan limits and seats", "Your own plan", "Everyone’s limits, and seats nobody uses"],
+        ["Price", "CLI free and MIT. Teams not priced yet", `Free for ${USER_LIMIT_FREE} seats, then $${TEAM_PRICE_PER_DEV_USD} a developer a month`],
       ],
     },
   ],
   faq: [
     {
       question: "Is there a CodeBurn for teams?",
-      answer: "No. CodeBurn has no account, no server and no team plan, and its README says nothing is uploaded. Pairing stays on your local network.",
+      answer: "Not yet. CodeBurn Teams is a paid tier in beta sign-up, with no price or launch date in December 2026. Today the free CLI only combines machines on one local network.",
     },
     {
       question: "Should developers stop using CodeBurn?",
