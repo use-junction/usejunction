@@ -1,5 +1,8 @@
 import type { ContentPage } from "@/content/types";
-import { TEAM_PRICE_PER_DEV_USD } from "@/lib/saas-billing/entitlements";
+import { TEAM_PRICE_PER_DEV_USD, USER_LIMIT_FREE } from "@/lib/saas-billing/entitlements";
+
+/** The tools whose local logs put rows in a usage table. tests/npm-package-page.test.ts holds the list to the agent. */
+const TOOLS_READ_FROM_LOCAL_LOGS = "Claude Code, Codex, Cursor, Copilot Chat, OpenCode, Antigravity, Cline, Roo Code, Continue";
 
 export const compareWakatime: ContentPage = {
   kind: "compare",
@@ -128,6 +131,7 @@ export const compareCodexbar: ContentPage = {
     "/solutions/ai-coding-spend-management",
     "/solutions/ai-coding-seat-utilization",
     "/for/codex",
+    "/compare/codeburn",
     "/guides/see-plan-usage-and-waste",
   ],
 };
@@ -441,7 +445,7 @@ export const compareCcusage: ContentPage = {
     { feature: "Usage uploaded by the terminal table", usejunction: "Nothing", other: "Nothing" },
     {
       feature: "Tools read from local logs",
-      usejunction: "Claude Code, Codex, Cursor, Copilot Chat, OpenCode, Antigravity, Cline, Roo Code, Continue",
+      usejunction: TOOLS_READ_FROM_LOCAL_LOGS,
       other: "Claude Code, Codex, OpenCode, Gemini CLI, Copilot CLI, Amp, Cline and more (19 in v20)",
     },
     { feature: "Cursor", usejunction: "Yes", other: "Not listed in v20" },
@@ -513,10 +517,150 @@ export const compareCcusage: ContentPage = {
   ],
   relatedPaths: [
     "/for/claude-code",
+    "/compare/codeburn",
     "/compare/codexbar",
     "/guides/see-team-ai-coding-usage",
     "/solutions/ai-coding-spend-management",
     "/for/cursor",
+  ],
+};
+
+export const compareCodeburn: ContentPage = {
+  kind: "compare",
+  slug: "codeburn",
+  path: "/compare/codeburn",
+  title: "CodeBurn Alternative for Teams: UseJunction vs CodeBurn",
+  description:
+    "CodeBurn and UseJunction both read AI coding usage and cost from your laptop, free, with no account. Compare what each covers and what a team gets.",
+  primaryKeyword: "CodeBurn alternative",
+  secondaryKeywords: [
+    "UseJunction vs CodeBurn",
+    "CodeBurn for teams",
+    "CodeBurn team dashboard",
+    "Claude Code spend for a team",
+    "AI coding cost tracker for teams",
+  ],
+  updatedAt: "2026-12-19",
+  answer:
+    "CodeBurn is a free, MIT-licensed tool that reads the files AI coding tools write to your machine and shows what you spent, by tool, model, project and task. UseJunction prints the same kind of table: run npx usejunction, with no account, and nothing leaves the machine. For one developer, CodeBurn reads more tools (42) and adds a desktop app, a menu bar and a command that finds wasted tokens. The difference is the team. CodeBurn has no account and no server, so each person sees their own machines and nobody sees the total. UseJunction puts every developer's usage in one place once they sign in: spend by person, tool, repository and pull request, with seats and plan limits beside it.",
+  compareOtherName: "CodeBurn",
+  compareRows: [
+    { feature: "How you run it", usejunction: "npx usejunction", other: "npx codeburn" },
+    { feature: "Account needed for the terminal table", usejunction: "No", other: "No" },
+    { feature: "Usage uploaded by the terminal table", usejunction: "Nothing", other: "Nothing" },
+    {
+      feature: "Tools read from local logs",
+      usejunction: TOOLS_READ_FROM_LOCAL_LOGS,
+      other: "42, including Claude Code, Codex, Cursor, Copilot, Gemini CLI, OpenCode, Cline, Goose, Amp and Zed",
+    },
+    {
+      feature: "Where you look at it",
+      usejunction: "Terminal, and a web dashboard after sign-in",
+      other: "Terminal, desktop app, macOS menu bar, Windows tray and a local browser view",
+    },
+    { feature: "Finds wasted tokens and fixes your setup", usejunction: "No", other: "Yes, with codeburn optimize" },
+    { feature: "Price list", usejunction: "UseJunction's own table, shared with the dashboard", other: "LiteLLM's list" },
+    {
+      feature: "More than one machine",
+      usejunction: "Any machine that signs in, on any network",
+      other: "Your own machines on the same local network, paired with a PIN",
+    },
+    {
+      feature: "Cost by pull request",
+      usejunction: "Across the team after connecting GitHub, with whether it merged",
+      other: "On one machine, from the links your own sessions recorded",
+    },
+    { feature: "Spend by person across a team", usejunction: "Yes", other: "No, there is no account or server" },
+    {
+      feature: "Seats and plan limits",
+      usejunction: "For every person: seats paid for and unused, and who is near a limit",
+      other: "Your own plan and how much of it is left",
+    },
+    {
+      feature: "Licence and price",
+      usejunction: `Community License. Free for up to ${USER_LIMIT_FREE} seats, hosted or self-hosted, then $${TEAM_PRICE_PER_DEV_USD} per active developer a month hosted`,
+      other: "MIT. Free, with no paid tier",
+    },
+  ],
+  sections: [
+    {
+      heading: "What the two have in common",
+      body: [
+        "Both read the usage numbers your AI coding tools already write to disk. Neither needs an account for the terminal table, and neither sits between you and your agent.",
+        "Both show estimated cost at API list prices. That is not your bill: on a subscription you pay what the plan costs, whatever the estimate says.",
+        "Neither sends your prompts or your code anywhere. Both work with Claude Code, Codex, Cursor and Copilot.",
+      ],
+    },
+    {
+      heading: "Where CodeBurn is ahead",
+      body: [
+        "CodeBurn reads 42 tools. UseJunction reads nine. If you use Gemini CLI, Goose, Amp, Zed, Kiro or Droid, CodeBurn sees them and UseJunction does not.",
+        "It has a desktop app for macOS and Windows, a macOS menu bar, a Windows tray and a GNOME extension. UseJunction has the terminal and a web dashboard.",
+        "codeburn optimize reads your sessions and your config and lists what costs tokens without earning them, such as files the agent re-reads every turn and MCP servers you never call. UseJunction has nothing like it.",
+        "All of it is MIT licensed, with no account and no paid tier.",
+      ],
+    },
+    {
+      heading: "What a local tool cannot do for a team",
+      body: [
+        "CodeBurn runs on one person's machine. It can combine your own laptop and desktop, but only on the same local network, paired with a PIN. There is no place where ten developers' numbers add up.",
+        "That is by design: its README says there is no account, no paid tier and no feature held back for one. It also means the person who pays the bill cannot see it by tool, by person or by repository without collecting an export from everyone.",
+        "A team view needs somewhere for the numbers to meet. In UseJunction each developer runs one command and signs in, and their usage joins the team's: Claude Code spend and usage per developer, Codex usage for the team, Cursor and Copilot beside them, seats nobody uses, and who is close to a plan limit.",
+        "Cost by pull request exists in both. CodeBurn groups your own spend by the pull request links your sessions recorded, and does not call GitHub. UseJunction matches every developer's usage to the team's pull requests and issues through the GitHub integration, and shows whether the work merged.",
+      ],
+    },
+    {
+      heading: "Pick CodeBurn when",
+      body: [
+        "You are one developer and want the most complete view of your own spend.",
+        "You use a tool UseJunction does not read yet.",
+        "You want a desktop or menu bar app, or want help cutting token use.",
+        "Nobody else needs to see the numbers.",
+      ],
+    },
+    {
+      heading: "Pick UseJunction when",
+      body: [
+        "More than one person is spending and someone has to answer for the total.",
+        "You need spend by developer, by repository and by pull request across the team, not on one laptop.",
+        "You pay for seats and want to see which are unused and who is about to hit a limit.",
+        "You want to start in the terminal with no account and add the team view later, from the same tool.",
+      ],
+    },
+  ],
+  faq: [
+    {
+      question: "Is there a CodeBurn for teams?",
+      answer:
+        "No. CodeBurn has no account, no server and no team plan. It can combine your own devices on one local network, and it can export CSV or JSON that someone could collect by hand. For a shared view of every developer's usage, you need a tool with a place for the numbers to meet, such as UseJunction.",
+    },
+    {
+      question: "How do I see Claude Code spend for a whole team?",
+      answer:
+        "Each developer runs one command and signs in. UseJunction then shows Claude Code usage and estimated cost per developer, per model and per repository, beside Codex, Cursor and Copilot. The cost is an estimate at API list prices. On Claude Team seats the bill is the seat price, so the estimate shows how much each seat is used, not what you owe.",
+    },
+    {
+      question: "Is UseJunction a drop-in replacement for CodeBurn?",
+      answer:
+        "No. For one developer, CodeBurn does more: more tools, desktop apps and its optimize command. UseJunction covers the tools most teams pay for and adds the team view. A developer can keep CodeBurn for themselves while the team uses UseJunction.",
+    },
+    {
+      question: "Can I use both?",
+      answer: "Yes. They read the same files on disk and neither changes them.",
+    },
+    {
+      question: "Does npx usejunction send my usage anywhere?",
+      answer:
+        "No. The usage commands read local files and make no network request after the program itself is downloaded. Usage is uploaded only if you install the agent and sign in, and each developer has their own switch for what is shared.",
+    },
+  ],
+  relatedPaths: [
+    "/compare/ccusage",
+    "/compare/codexbar",
+    "/guides/see-team-ai-coding-usage",
+    "/solutions/ai-coding-spend-management",
+    "/for/claude-code",
+    "/for/codex",
   ],
 };
 
@@ -526,6 +670,7 @@ export const COMPARE_PAGES: ContentPage[] = [
   compareWakatime,
   compareCodexbar,
   compareCcusage,
+  compareCodeburn,
   compareHelicone,
   comparePortkey,
   compareLangfuse,

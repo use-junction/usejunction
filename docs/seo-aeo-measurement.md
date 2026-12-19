@@ -78,6 +78,11 @@ Run each query in Google (AI Overview if shown), Bing Copilot, Perplexity, Gemin
 | Cursor Claude Code usage dashboard self-hosted | `/for/cursor`, `/for/claude-code`                                             |
 | personal API key detection AI coding tools     | `/resources/spend/personal-vs-company-api-keys`                                        |
 | UseJunction vs Helicone                        | `/compare/helicone`                                                           |
+| codeburn alternative                           | `/compare/codeburn`                                                           |
+| is there a codeburn for teams                  | `/compare/codeburn` (the phrase has no measurable search volume, 2026-12-17; the page is for comparison readers and answer engines) |
+| claude code team usage                         | `/guides/see-team-ai-coding-usage`                                            |
+| codex team usage                               | `/guides/see-team-ai-coding-usage`                                            |
+| claude code spend                              | `/guides/see-team-ai-coding-usage`, `/compare/codeburn`                       |
 
 
 
