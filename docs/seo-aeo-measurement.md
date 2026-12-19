@@ -80,6 +80,8 @@ Run each query in Google (AI Overview if shown), Bing Copilot, Perplexity, Gemin
 | UseJunction vs Helicone                        | `/compare/helicone`                                                           |
 | codeburn alternative                           | `/blog/codeburn-alternative-for-teams`                                                           |
 | is there a codeburn for teams                  | `/blog/codeburn-alternative-for-teams` (the phrase has no measurable search volume, 2026-12-17; the post is for comparison readers and answer engines) |
+| is codeburn free                               | `/blog/codeburn-alternative-for-teams` (FAQ)                                  |
+| codeburn teams                                 | `/blog/codeburn-alternative-for-teams`, `/llms.txt`                           |
 | claude code team usage                         | `/guides/see-team-ai-coding-usage`                                            |
 | codex team usage                               | `/guides/see-team-ai-coding-usage`                                            |
 | claude code spend                              | `/guides/see-team-ai-coding-usage`, `/blog/codeburn-alternative-for-teams`                       |

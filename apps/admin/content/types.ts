@@ -152,6 +152,11 @@ export type BlogPost = {
   primaryKeyword: string;
   secondaryKeywords?: string[];
   topics: string[];
+  /**
+   * Products the post is about, named in JSON-LD as SoftwareApplication with their own site, so answer engines tie the
+   * page to the right product. A topic with the same name is replaced by this entry in `mentions`.
+   */
+  software?: { name: string; url: string; sameAs?: string[] }[];
   publishedAt: string;
   updatedAt: string;
   readingMinutes: number;
