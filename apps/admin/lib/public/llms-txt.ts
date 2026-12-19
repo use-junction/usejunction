@@ -39,6 +39,7 @@ export function buildLlmsTxt(full = false): string {
     `- Privacy first: ${AEO_FACTS.privacyFirst}`,
     `- Work detail optional / can be turned off: ${AEO_FACTS.workDetailOptional}`,
     `- CodexBar for Windows: ${AEO_FACTS.codexBarWindows}`,
+    `- CodeBurn for teams: ${AEO_FACTS.codeBurnForTeams}`,
     `- Tools: ${AEO_FACTS.tools.join(", ")}`,
     `- Pricing Self-hosted: ${AEO_FACTS.pricing.community}`,
     `- Pricing Managed: ${AEO_FACTS.pricing.team}`,

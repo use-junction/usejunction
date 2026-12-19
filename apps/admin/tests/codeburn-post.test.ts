@@ -125,3 +125,44 @@ test("the team usage guide answers the team searches that have volume", () => {
   // The question the guide ranks for stays first.
   assert.equal(questions[0], "How do I see my team’s AI usage?");
 });
+
+test("answer engines can tie the CodeBurn post to the right product and quote a short answer", async () => {
+  const { buildBlogPostJsonLd } = await import("../lib/public/json-ld");
+  const { buildLlmsTxt } = await import("../lib/public/llms-txt");
+  const post = codeburnPost();
+
+  // CodeBurn is named as software with its own site, not as a bare keyword. There is an unrelated
+  // "CodeBurn" security tool on SourceForge.
+  const graph = buildBlogPostJsonLd(post) as Record<string, unknown>[];
+  const article = graph.find((node) => node["@type"] === "BlogPosting") as { mentions: Record<string, unknown>[] };
+  const codeburn = article.mentions.filter((item) => item.name === "CodeBurn");
+  assert.equal(codeburn.length, 1, "CodeBurn is mentioned once");
+  assert.equal(codeburn[0]?.["@type"], "SoftwareApplication");
+  assert.equal(codeburn[0]?.url, "https://codeburn.app");
+  assert.ok((codeburn[0]?.sameAs as string[]).includes("https://github.com/getagentseal/codeburn"));
+  // The other topics stay plain.
+  assert.ok(article.mentions.some((item) => item.name === "Claude Code" && item["@type"] === "Thing"));
+
+  // The FAQ answers what people ask about CodeBurn, and the FAQPage markup carries it.
+  const faq = graph.find((node) => node["@type"] === "FAQPage") as { mainEntity: { name: string }[] };
+  const questions = faq.mainEntity.map((item) => item.name);
+  for (const question of ["Is there a CodeBurn for teams?", "Is CodeBurn free?", "What is a CodeBurn alternative for teams?"]) {
+    assert.ok(questions.includes(question), question);
+  }
+  assert.ok(post.secondaryKeywords?.includes("CodeBurn Teams"));
+
+  // llms.txt has one short line with the same facts and a link to the post.
+  const llms = buildLlmsTxt(false);
+  const line = llms.split("\n").find((item) => item.startsWith("- CodeBurn for teams: "));
+  assert.ok(line, "no CodeBurn line in llms.txt");
+  assert.match(line!, /CodeBurn Teams, is in beta sign-up/);
+  assert.match(line!, /https:\/\/usejunction\.dev\/blog\/codeburn-alternative-for-teams/);
+  assert.doesNotMatch(line!, /no team plan|no paid tier/i);
+});
+
+test("posts a CodeBurn reader would come from link to it", () => {
+  for (const from of ["/blog/codexbar-for-teams", "/guides/see-team-ai-coding-usage"]) {
+    const post = BLOG_POSTS.find((item) => item.path === from);
+    assert.ok(post?.relatedPaths.includes(PATH), `${from} does not link to ${PATH}`);
+  }
+});

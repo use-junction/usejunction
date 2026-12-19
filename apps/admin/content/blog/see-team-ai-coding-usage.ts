@@ -51,6 +51,7 @@ export const SEE_TEAM_AI_CODING_USAGE_POST: BlogPost = {
     "/guides/see-plan-usage-and-waste",
     "/blog/what-is-ai-coding-observability",
     "/guides/personal-vs-company-api-keys",
+    "/blog/codeburn-alternative-for-teams",
   ],
   steps: {
     title: "How to see what your team uses",
