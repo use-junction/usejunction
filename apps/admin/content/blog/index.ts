@@ -9,9 +9,9 @@ import { CLAUDE_TEAM_USAGE_LIMITS_POST } from "@/content/blog/claude-team-usage-
 import { CODEXBAR_FOR_TEAMS_POST } from "@/content/blog/codexbar-for-teams";
 import { OPEN_SOURCE_WAKATIME_ALTERNATIVE_POST } from "@/content/blog/open-source-wakatime-alternative-for-ai-coding";
 import { PERSONAL_VS_COMPANY_API_KEYS_POST } from "@/content/blog/personal-vs-company-api-keys";
-import { SEE_MY_TEAMS_AI_SPEND_POST } from "@/content/blog/see-my-teams-ai-spend";
 import { SEE_PLAN_USAGE_AND_WASTE_POST } from "@/content/blog/see-plan-usage-and-waste";
 import { SEE_TEAM_AI_CODING_USAGE_POST } from "@/content/blog/see-team-ai-coding-usage";
+import { TRACK_AI_TEAM_SPEND_POST } from "@/content/blog/track-ai-team-spend";
 import { AI_CODING_OBSERVABILITY_POST } from "@/content/blog/what-is-ai-coding-observability";
 import type { BlogPost } from "@/content/types";
 
@@ -27,7 +27,7 @@ export const BLOG_POSTS: BlogPost[] = [
   CODEXBAR_FOR_TEAMS_POST,
   SEE_PLAN_USAGE_AND_WASTE_POST,
   SEE_TEAM_AI_CODING_USAGE_POST,
-  SEE_MY_TEAMS_AI_SPEND_POST,
+  TRACK_AI_TEAM_SPEND_POST,
   AI_CODING_OBSERVABILITY_VS_EI_POST,
   PERSONAL_VS_COMPANY_API_KEYS_POST,
   AI_CODING_OBSERVABILITY_POST,

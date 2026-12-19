@@ -84,6 +84,7 @@ export const CHECK_CLAUDE_TEAM_USAGE_POST: BlogPost = {
   relatedPaths: [
     "/guides/claude-premium-vs-standard-seat",
     "/guides/claude-team-usage-limits",
+    "/guides/track-ai-team-spend",
     "/guides/claude-enterprise-analytics-api",
     "/guides/see-plan-usage-and-waste",
     "/solutions/ai-coding-seat-utilization",

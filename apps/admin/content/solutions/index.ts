@@ -197,7 +197,7 @@ export const solutionAiCodingSpend: ContentPage = {
     },
   ],
   relatedPaths: [
-    "/blog/see-my-teams-ai-spend",
+    "/guides/track-ai-team-spend",
     "/solutions/ai-coding-observability-for-teams",
     "/solutions/ai-coding-seat-utilization",
     "/solutions/ai-coding-plan-usage",

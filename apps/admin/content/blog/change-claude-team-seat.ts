@@ -84,6 +84,7 @@ export const CHANGE_CLAUDE_TEAM_SEAT_POST: BlogPost = {
   relatedPaths: [
     "/guides/claude-premium-vs-standard-seat",
     "/blog/claude-for-startups-seat-setup",
+    "/guides/track-ai-team-spend",
     "/blog/check-claude-team-usage",
     "/guides/claude-team-usage-limits",
     "/solutions/ai-coding-seat-utilization",

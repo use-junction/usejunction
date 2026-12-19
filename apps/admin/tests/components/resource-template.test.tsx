@@ -51,7 +51,7 @@ test.each(BLOG_POSTS.map((post) => [post.slug, post] as const))("%s follows the 
 
   // What the search result shows: a title Google doesn't cut off, and a snippet it doesn't either.
   // Posts that already get search traffic keep the title and description they rank with (seo-live-pages.test.ts).
-  if (!["check-claude-team-usage", "claude-premium-vs-standard-seat", "claude-enterprise-analytics-api", "see-my-teams-ai-spend"].includes(post.slug)) {
+  if (!["check-claude-team-usage", "claude-premium-vs-standard-seat", "claude-enterprise-analytics-api"].includes(post.slug)) {
     expect(post.seoTitle, "seoTitle").toBeTruthy();
     expect(post.seoTitle!.length, post.seoTitle).toBeLessThanOrEqual(60);
     expect(post.description.length, post.description).toBeLessThanOrEqual(160);

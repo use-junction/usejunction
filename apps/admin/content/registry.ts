@@ -105,7 +105,7 @@ export const AEO_CITE_PATHS = [
   "/",
   "/compare/junction-panel",
   "/solutions/ai-coding-spend-management",
-  "/blog/see-my-teams-ai-spend",
+  "/guides/track-ai-team-spend",
   "/solutions/ai-coding-seat-utilization",
   "/guides/see-plan-usage-and-waste",
   "/blog/what-is-ai-coding-observability",

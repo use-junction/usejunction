@@ -37,7 +37,7 @@ export const AI_CODING_OBSERVABILITY_POST: BlogPost = {
   card: cardImage(slug, "A to-do list from AI coding usage: idle seats, quiet machines"),
   relatedPaths: [
     "/guides/see-team-ai-coding-usage",
-    "/blog/see-my-teams-ai-spend",
+    "/guides/track-ai-team-spend",
     "/blog/ai-coding-observability-vs-jellyfish-dx-linearb",
   ],
   steps: {

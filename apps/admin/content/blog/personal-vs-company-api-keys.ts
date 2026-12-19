@@ -40,7 +40,7 @@ export const PERSONAL_VS_COMPANY_API_KEYS_POST: BlogPost = {
   socialImage: socialImage(slug, "Detect personal vs company accounts on AI coding tools"),
   card: cardImage(slug, "Personal logins on work machines, by person and tool"),
   relatedPaths: [
-    "/blog/see-my-teams-ai-spend",
+    "/guides/track-ai-team-spend",
     "/guides/see-team-ai-coding-usage",
     "/compare/helicone",
   ],

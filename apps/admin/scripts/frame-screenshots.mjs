@@ -108,7 +108,7 @@ const SHOTS = {
     nw("person", "person-priya", [565, 220, 2256, 1730]),
     card("usage", [565, 1200, 1280, 800]),
   ],
-  "see-my-teams-ai-spend": [nw("cost", "cost", [565, 470, 2256, 1720]), card("cost", [565, 470, 1280, 800])],
+  "track-ai-team-spend": [nw("cost", "cost", [565, 470, 2256, 1720]), card("cost", [565, 470, 1280, 800])],
   "ai-coding-observability-vs-jellyfish-dx-linearb": [
     nw("overview", "overview", [565, 560, 2256, 760]),
     nw("people", "people", [565, 500, 2256, 1520]),

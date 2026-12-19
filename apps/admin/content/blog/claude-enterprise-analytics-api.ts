@@ -57,6 +57,7 @@ export const CLAUDE_ENTERPRISE_ANALYTICS_API_POST: BlogPost = {
   relatedPaths: [
     "/blog/check-claude-team-usage",
     "/guides/claude-team-usage-limits",
+    "/guides/track-ai-team-spend",
     "/guides/see-team-ai-coding-usage",
   ],
   steps: {

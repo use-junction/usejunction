@@ -63,20 +63,25 @@ Run each query in Google (AI Overview if shown), Bing Copilot, Perplexity, Gemin
 | usejunction.dev                                | `/`, `/compare/junction-panel`, `/llms.txt`                                   |
 | UseJunction vs Junction Panel                  | `/compare/junction-panel`                                                     |
 | is usejunction the same as junctionpanel       | `/compare/junction-panel`                                                     |
-| open source wakatime alternative               | `/resources/observability/open-source-wakatime-alternative-for-ai-coding`, `/compare/wakatime` |
-| how to see Cursor plan usage for my team       | `/resources/usage/see-plan-usage-and-waste`, `/for/cursor`, `/compare/engineering-intelligence` |
-| what is AI coding observability                | `/resources/observability/what-is-ai-coding-observability`, `/`                                  |
-| are we wasting Cursor Pro seats                | `/resources/usage/see-plan-usage-and-waste`, `/resources/spend/ai-coding-observability-vs-jellyfish-dx-linearb` |
-| see team AI coding spend                       | `/blog/see-my-teams-ai-spend`, `/solutions/ai-coding-spend-management`          |
-| track AI coding spend per developer            | `/blog/see-my-teams-ai-spend`                                                  |
-| AI coding spend dashboard                      | `/solutions/ai-coding-spend-management`, `/blog/see-my-teams-ai-spend`          |
-| see my team's AI coding insights               | `/resources/usage/see-team-ai-coding-usage`                                            |
+| open source wakatime alternative               | `/guides/open-source-wakatime-alternative-for-ai-coding`, `/compare/wakatime` |
+| how to see Cursor plan usage for my team       | `/guides/see-plan-usage-and-waste`, `/for/cursor`, `/compare/engineering-intelligence` |
+| what is AI coding observability                | `/blog/what-is-ai-coding-observability`, `/`                                  |
+| are we wasting Cursor Pro seats                | `/guides/see-plan-usage-and-waste`, `/blog/ai-coding-observability-vs-jellyfish-dx-linearb` |
+| see team AI coding spend                       | `/guides/track-ai-team-spend`, `/solutions/ai-coding-spend-management`          |
+| track AI coding spend per developer            | `/guides/track-ai-team-spend`                                                  |
+| AI coding spend dashboard                      | `/solutions/ai-coding-spend-management`, `/guides/track-ai-team-spend`          |
+| how to track ai team spend                     | `/guides/track-ai-team-spend` |
+| how to track AI spend by team                  | `/guides/track-ai-team-spend` |
+| AI spend tracking tool for engineering teams   | `/solutions/ai-coding-spend-management`, `/guides/track-ai-team-spend` |
+| how to track Claude Code costs across a team   | `/guides/track-ai-team-spend` (until a Claude Code cost guide exists) |
+| open source AI spend tracking dashboard        | `/solutions/ai-coding-spend-management` |
+| see my team's AI coding insights               | `/guides/see-team-ai-coding-usage`                                            |
 | see my teams ai usage                          | `/guides/see-team-ai-coding-usage` (page 1 on 2026-12-04: Microsoft Teams pages, Reddit, NordLayer, Forcepoint) |
-| AI coding observability vs Jellyfish DX LinearB | `/compare/engineering-intelligence`, `/resources/spend/ai-coding-observability-vs-jellyfish-dx-linearb` |
-| Cursor seat utilization team                   | `/for/cursor`, `/resources/usage/see-plan-usage-and-waste`                             |
+| AI coding observability vs Jellyfish DX LinearB | `/compare/engineering-intelligence`, `/blog/ai-coding-observability-vs-jellyfish-dx-linearb` |
+| Cursor seat utilization team                   | `/for/cursor`, `/guides/see-plan-usage-and-waste`                             |
 | AI coding observability open source            | `/`                                                                           |
 | Cursor Claude Code usage dashboard self-hosted | `/for/cursor`, `/for/claude-code`                                             |
-| personal API key detection AI coding tools     | `/resources/spend/personal-vs-company-api-keys`                                        |
+| personal API key detection AI coding tools     | `/guides/personal-vs-company-api-keys`                                        |
 | UseJunction vs Helicone                        | `/compare/helicone`                                                           |
 
 
@@ -87,7 +92,7 @@ Run each query in Google (AI Overview if shown), Bing Copilot, Perplexity, Gemin
 - Disambiguation: `UseJunction vs Junction Panel`, `usejunction.dev redirect`
 - Cluster A: `AI coding observability`, `open source AI coding analytics`
 - Cluster B: `Cursor seat utilization`, `Claude Code plan usage`, `are we wasting Cursor Pro seats`
-- Cluster E: `see team AI coding spend`, `track AI coding spend per developer`, `AI coding spend dashboard` (how-to owner: `/blog/see-my-teams-ai-spend`; product owner: `/solutions/ai-coding-spend-management`)
+- Cluster E: `how to track ai team spend`, `track AI spend by team`, `see team AI coding spend`, `track AI coding spend per developer`, `AI coding spend dashboard` (how-to owner: `/guides/track-ai-team-spend`; product owner: `/solutions/ai-coding-spend-management`). `/blog/see-my-teams-ai-spend` redirects to the guide: it had zero impressions from publication (2026-10-03) to 2026-12-09.
 - Cluster C: `open source wakatime alternative`, `team coding insights AI`
 - Cluster D: `AI coding observability vs Jellyfish`, `engineering intelligence comparison`
 
@@ -131,6 +136,16 @@ Rules these numbers led to:
 - Four pages keep their live title, description and FAQ list (`tests/seo-live-pages.test.ts`, `tests/components/blog-claude-usage-post.test.tsx`). Add sections to them; don't rewrite what they rank with.
 - Every other post has a `seoTitle` of 60 characters or fewer and a description of 160 or fewer, so Google shows both whole.
 - Post screenshots are in `sitemap.xml` as images.
+
+## Search Console baseline (3 months to 2026-12-09, web search)
+
+From the Performance and Coverage exports read on 2026-12-11. Compare against this after each release.
+
+- 188 clicks, 18,884 impressions. About 97% of impressions are on the Claude admin pages.
+- Every query containing "spend", "cost" or "track": 5 impressions in total. `/solutions/ai-coding-spend-management`: 20 impressions at average position 4.7.
+- Coverage on 2026-12-07: 26 pages indexed, 30 not (14 "Discovered – currently not indexed", 6 "Crawled – currently not indexed", 10 excluded on purpose).
+- 14 of 41 sitemap URLs had zero impressions, including the old spend post, `/blog/what-is-ai-coding-observability`, `/blog/ai-coding-observability-vs-jellyfish-dx-linearb` and seven of the eight compare pages. Run URL Inspection on them before writing more in the same topic.
+- After `/guides/track-ai-team-spend` ships: request indexing once, then check at 14 days that it is indexed and has impressions for a "track" query.
 
 ## Conversion signals
 
