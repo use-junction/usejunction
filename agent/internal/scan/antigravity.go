@@ -25,7 +25,8 @@ const (
 //
 //	Identity: Date, ToolName="antigravity", Model (stable slug)
 //	Activity: Requests
-//	Tokens:   InputTokens, OutputTokens, CacheReadTokens, ReasoningTokens
+//	Tokens:   InputTokens (uncached), OutputTokens (thinking + response),
+//	          CacheReadTokens, CacheWriteTokens, ReasoningTokens (thinking, inside output)
 //	Cost:     EstimatedCost via EstimateCostForTool → CostKindEstimatedAPI
 //	Provenance: Source, MetricKind=usage, TokenSemantics=vendor_reported,
 //	            Verified=false, CalculationVersion=usage-v2
@@ -112,7 +113,7 @@ func MergeAntigravityUsage(parts ...[]types.DailyUsage) []types.DailyUsage {
 }
 
 func antigravityRowHasTokens(row types.DailyUsage) bool {
-	return row.InputTokens+row.OutputTokens+row.CacheReadTokens+row.ReasoningTokens > 0
+	return row.InputTokens+row.OutputTokens+row.CacheReadTokens+row.CacheWriteTokens+row.ReasoningTokens > 0
 }
 
 func finalizeAntigravityUsage(b *types.DailyUsage) {
@@ -132,7 +133,7 @@ func finalizeAntigravityUsage(b *types.DailyUsage) {
 		b.TokenSemantics = types.TokenSemanticsVendor
 	}
 	b.Verified = false
-	if (b.InputTokens + b.OutputTokens + b.CacheReadTokens + b.ReasoningTokens) > 0 {
+	if (b.InputTokens + b.OutputTokens + b.CacheReadTokens + b.CacheWriteTokens + b.ReasoningTokens) > 0 {
 		b.EstimatedCost = EstimateCostForTool("antigravity", b.Model, b.InputTokens, b.OutputTokens, b.CacheReadTokens, b.CacheWriteTokens)
 		if b.EstimatedCost > 0 {
 			b.CostKind = types.CostKindEstimatedAPI
