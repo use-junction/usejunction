@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/usejunction/agent/internal/accountpolicy"
+	"github.com/usejunction/agent/internal/scan"
 	"github.com/usejunction/agent/internal/types"
 )
 
@@ -132,5 +133,37 @@ func TestCollectProviderUploadsOnlyOptedInAccountRows(t *testing.T) {
 	}
 	if len(result.quotaReports) != 0 {
 		t.Fatal("signed-in work account should not upload quota")
+	}
+}
+
+func TestCollectProviderNeverCreditsUnattributedClaudeFolderToSignedIn(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USEJUNCTION_HOME", t.TempDir())
+	p := &stubProvider{
+		id: "claude",
+		account: &types.ToolAccount{
+			ToolName: "claude", Email: "work@acme.dev", LoginMethod: "oauth", AuthPresent: true,
+		},
+		usage: []types.DailyUsage{
+			// ~/.claude: no account on the row, so it is the signed-in login's.
+			{Date: "2026-12-01", ToolName: "claude", Source: "local_scan", Requests: 4},
+			// A personal config folder whose login is switched off.
+			{Date: "2026-12-01", ToolName: "claude", AccountKey: "me@home.dev", Source: "local_scan", Requests: 2},
+			// A config folder whose login is unknown.
+			{Date: "2026-12-01", ToolName: "claude", Source: "local_scan", Requests: 1,
+				Metadata: map[string]any{scan.UnattributedMetadataKey: true}},
+		},
+	}
+	result := collectProvider(context.Background(), p, true, &accountpolicy.Policy{
+		Accounts: []accountpolicy.Account{
+			{ToolName: "claude", AccountKey: "work@acme.dev", UsageEnabled: true, UsageAllowed: true},
+			{ToolName: "claude", AccountKey: "me@home.dev"},
+		},
+	})
+	if len(result.usageReports) != 1 {
+		t.Fatalf("usage reports = %+v, want only the signed-in folder's row", result.usageReports)
+	}
+	if got := result.usageReports[0]; got.AccountKey != "work@acme.dev" || got.Requests != 4 {
+		t.Fatalf("uploaded row = %+v", got)
 	}
 }

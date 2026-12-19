@@ -7,23 +7,23 @@ import (
 	"strings"
 	"time"
 
+	"github.com/usejunction/agent/internal/claudedirs"
 	"github.com/usejunction/agent/internal/client"
+	"github.com/usejunction/agent/internal/probe"
 	"github.com/usejunction/agent/internal/scan"
 )
 
 func extractClaude() []client.WorkSession {
-	home, _ := os.UserHomeDir()
-	roots := []string{
-		filepath.Join(home, ".claude", "projects"),
-		filepath.Join(home, ".config", "claude", "projects"),
-	}
-	if d := os.Getenv("CLAUDE_CONFIG_DIR"); d != "" {
-		roots = append([]string{filepath.Join(d, "projects")}, roots...)
-	}
-
+	accounts := probe.ClaudeProjectRootAccounts()
 	seen := map[string]bool{}
 	var out []client.WorkSession
-	for _, root := range roots {
+	for _, root := range claudedirs.ProjectRoots() {
+		key, known := accounts[root]
+		// A folder whose login is unknown is skipped: its sessions must not be
+		// filed under the signed-in login.
+		if known && key == "" {
+			continue
+		}
 		_ = filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
 			if err != nil || info.IsDir() || !strings.HasSuffix(path, ".jsonl") {
 				return nil
@@ -33,6 +33,9 @@ func extractClaude() []client.WorkSession {
 					return nil
 				}
 				seen[session.LocalID] = true
+				if session.AccountKey == "" {
+					session.AccountKey = key
+				}
 				out = append(out, session)
 			}
 			return nil

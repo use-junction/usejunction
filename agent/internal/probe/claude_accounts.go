@@ -265,7 +265,13 @@ func claudePrimaryOrgByUUID() map[string]string {
 // the control plane resolves the plan from the org.
 func ClaudeOtherAccounts() []types.ToolAccount {
 	home, _ := os.UserHomeDir()
-	activeUUID, _ := activeClaudeAccount(home)
+	activeUUID, active := activeClaudeAccount(home)
+	activeKey := ""
+	if active != nil {
+		activeKey = ClaudeAccountKey(activeUUID, active.Email)
+	}
+	// Read first: it names folder logins, which the desktop list below reuses.
+	folders := ClaudeFolderAccounts()
 	known := loadKnownClaudeAccounts()
 	orgByUUID := claudePrimaryOrgByUUID()
 	seen := map[string]bool{}
@@ -284,6 +290,30 @@ func ClaudeOtherAccounts() []types.ToolAccount {
 			Plan:        plan,
 			OrgKey:      orgByUUID[uuid],
 			LoginMethod: "desktop",
+			AuthPresent: true,
+		})
+	}
+	// Logins of other Claude Code config folders (e.g. ~/.claude_personal), so
+	// each gets its own collection switch. Their usage uploads only once that
+	// switch is on.
+	seenKey := map[string]bool{activeKey: true}
+	for _, account := range out {
+		seenKey[account.AccountKey] = true
+	}
+	for _, folder := range folders {
+		key := folder.Key()
+		if (folder.AccountUUID != "" && (folder.AccountUUID == activeUUID || seen[folder.AccountUUID])) || seenKey[key] {
+			continue
+		}
+		seen[folder.AccountUUID] = true
+		seenKey[key] = true
+		out = append(out, types.ToolAccount{
+			ToolName:    "claude",
+			AccountKey:  key,
+			Email:       folder.Email,
+			Plan:        folder.Plan,
+			OrgKey:      folder.OrgUUID,
+			LoginMethod: "config_dir",
 			AuthPresent: true,
 		})
 	}
