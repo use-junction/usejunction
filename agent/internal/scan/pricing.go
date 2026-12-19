@@ -103,22 +103,24 @@ func HasListPrice(model string) bool {
 // input token count already contains the cache-read tokens.
 //
 //   - true (OpenAI style): input = uncached + cache read, so cache read is
-//     subtracted before pricing input. Codex rollouts and Copilot OTel spans.
+//     subtracted before pricing input. Codex rollouts.
 //   - false (Anthropic style): input is the uncached part only, and cache read
 //     is reported beside it. OpenCode (tokens.total = input + output +
-//     reasoning + cache.read + cache.write), Antigravity, and the Cline family
-//     (Cline, Roo), which normalise every provider to this shape.
+//     reasoning + cache.read + cache.write), Antigravity, the Cline family
+//     (Cline, Roo), which normalise every provider to this shape, and Copilot,
+//     whose scanner stores input with cache already taken out (OTel spans and
+//     chat-session modelTotals both report it inside input).
 //
 // Any tool name containing "claude" is Anthropic style. Tools not listed keep
 // the OpenAI-style default.
 var inputIncludesCacheByTool = map[string]bool{
 	"codex":       true,
 	"codex-work":  true,
-	"copilot":     true,
 	"opencode":    false,
 	"antigravity": false,
 	"cline":       false,
 	"roo":         false,
+	"copilot":     false,
 }
 
 // InputIncludesCache reports whether tool's input tokens already contain its

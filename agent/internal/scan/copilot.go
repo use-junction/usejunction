@@ -191,21 +191,9 @@ func addCopilotRequest(buckets map[string]*types.DailyUsage, r copilotRequest) {
 		b.EstimatedCost += r.billedUSD
 		return
 	}
-	b.EstimatedCost += copilotEstimateCost(model, r.input, r.output, r.cacheRead, r.cacheWrite)
+	b.EstimatedCost += EstimateCostForTool("copilot", model, r.input, r.output, r.cacheRead, r.cacheWrite)
 	// One estimated request makes the whole row an estimate.
 	b.CostKind = types.CostKindEstimatedAPI
-}
-
-// copilotEstimateCost prices uncached input; the cache buckets are separate.
-func copilotEstimateCost(model string, input, output, cacheRead, cacheWrite int) float64 {
-	r := rateForModel(model)
-	cost := float64(input)/1e6*r.InputPer1M +
-		float64(output)/1e6*r.OutputPer1M +
-		float64(cacheRead)/1e6*r.CacheReadPer1M
-	if r.CacheWritePer1M > 0 {
-		cost += float64(cacheWrite) / 1e6 * r.CacheWritePer1M
-	}
-	return cost
 }
 
 // ---------------------------------------------------------------------------
