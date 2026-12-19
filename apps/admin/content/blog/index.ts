@@ -6,6 +6,7 @@ import { CLAUDE_FOR_STARTUPS_SEAT_SETUP_POST } from "@/content/blog/claude-for-s
 import { CLAUDE_FOR_STARTUPS_TEAM_SEATS_POST } from "@/content/blog/claude-for-startups-team-seats";
 import { CLAUDE_PREMIUM_VS_STANDARD_SEAT_POST } from "@/content/blog/claude-premium-vs-standard-seat";
 import { CLAUDE_TEAM_USAGE_LIMITS_POST } from "@/content/blog/claude-team-usage-limits";
+import { CODEBURN_ALTERNATIVE_FOR_TEAMS_POST } from "@/content/blog/codeburn-alternative-for-teams";
 import { CODEXBAR_FOR_TEAMS_POST } from "@/content/blog/codexbar-for-teams";
 import { OPEN_SOURCE_WAKATIME_ALTERNATIVE_POST } from "@/content/blog/open-source-wakatime-alternative-for-ai-coding";
 import { PERSONAL_VS_COMPANY_API_KEYS_POST } from "@/content/blog/personal-vs-company-api-keys";
@@ -25,6 +26,7 @@ export const BLOG_POSTS: BlogPost[] = [
   CLAUDE_TEAM_USAGE_LIMITS_POST,
   CLAUDE_ENTERPRISE_ANALYTICS_API_POST,
   CODEXBAR_FOR_TEAMS_POST,
+  CODEBURN_ALTERNATIVE_FOR_TEAMS_POST,
   SEE_PLAN_USAGE_AND_WASTE_POST,
   SEE_TEAM_AI_CODING_USAGE_POST,
   SEE_MY_TEAMS_AI_SPEND_POST,

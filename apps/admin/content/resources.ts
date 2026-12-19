@@ -48,6 +48,7 @@ export const RESOURCE_ENTRIES: { slug: string; category: ResourceCategorySlug; s
   { slug: "see-plan-usage-and-waste", category: "usage", section: "guides" },
   { slug: "see-team-ai-coding-usage", category: "usage", section: "guides" },
   { slug: "see-my-teams-ai-spend", category: "spend", section: "blog" },
+  { slug: "codeburn-alternative-for-teams", category: "spend", section: "blog" },
   { slug: "ai-coding-observability-vs-jellyfish-dx-linearb", category: "spend", section: "blog" },
   { slug: "personal-vs-company-api-keys", category: "spend", section: "guides" },
   { slug: "what-is-ai-coding-observability", category: "observability", section: "blog" },
