@@ -90,9 +90,16 @@ func writeAntigravityGenMetadataFixture(t *testing.T) string {
 		t.Fatal(err)
 	}
 	now := time.Now().UTC().Unix()
-	blob := BuildAntigravityGenMetadataBlob("gemini-3.6-flash", "resp-1", 1132, 200, 50, 40, 10, now)
-	dup := BuildAntigravityGenMetadataBlob("gemini-3.6-flash", "resp-1", 1132, 999, 0, 1, 0, now)
-	second := BuildAntigravityGenMetadataBlob("gemini-3.6-flash", "resp-2", 1132, 100, 0, 20, 5, now+3600)
+	blob := BuildAntigravityGenMetadataBlob("gemini-3.6-flash", AntigravityUsageFixture{
+		ModelEnum: 1525, Input: 200, Output: 40, CacheWrite: 7, CacheRead: 50, Thinking: 10, Response: 30, ResponseID: "resp-1",
+	}, now)
+	dup := BuildAntigravityGenMetadataBlob("gemini-3.6-flash", AntigravityUsageFixture{
+		ModelEnum: 1525, Input: 999, Output: 1, Response: 1, ResponseID: "resp-1",
+	}, now)
+	// No #3: output falls back to thinking + response.
+	second := BuildAntigravityGenMetadataBlob("gemini-3.6-flash", AntigravityUsageFixture{
+		ModelEnum: 1525, Input: 100, Thinking: 5, Response: 15, ResponseID: "resp-2",
+	}, now+3600)
 	_, err = db.Exec(`INSERT INTO gen_metadata (idx, data, size) VALUES (0, ?, 0), (1, ?, 0), (2, ?, 0)`, blob, dup, second)
 	if err != nil {
 		t.Fatal(err)
@@ -161,9 +168,10 @@ func TestScanAntigravityGenMetadataDB(t *testing.T) {
 	if row.Model != "gemini-3.6-flash" {
 		t.Fatalf("model = %q", row.Model)
 	}
-	// resp-1: 1132+200 in, 40 out, 50 cache, 10 reasoning; resp-2: 1132+100 in, 20 out, 5 reasoning
-	if row.InputTokens != 2564 || row.OutputTokens != 60 || row.CacheReadTokens != 50 || row.ReasoningTokens != 15 {
-		t.Fatalf("tokens = in=%d out=%d cache=%d reason=%d", row.InputTokens, row.OutputTokens, row.CacheReadTokens, row.ReasoningTokens)
+	// resp-1: 200 in, 40 out (10 thinking), 50 cache read, 7 cache write;
+	// resp-2: 100 in, 5+15 out (5 thinking). The model enum is not input.
+	if row.InputTokens != 300 || row.OutputTokens != 60 || row.CacheReadTokens != 50 || row.CacheWriteTokens != 7 || row.ReasoningTokens != 15 {
+		t.Fatalf("tokens = in=%d out=%d cacheRead=%d cacheWrite=%d reason=%d", row.InputTokens, row.OutputTokens, row.CacheReadTokens, row.CacheWriteTokens, row.ReasoningTokens)
 	}
 	if row.Requests != 2 {
 		t.Fatalf("requests = %d (dedupe failed?)", row.Requests)

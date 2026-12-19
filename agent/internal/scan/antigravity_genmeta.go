@@ -11,23 +11,31 @@ import (
 )
 
 // antigravityGenMetaHit is one generation decoded from gen_metadata protobuf.
-// Field map (tokscale/splitrail reverse-engineering of GeneratorMetadata):
+// Field map (GeneratorMetadata → ChatModelMetadata → ModelUsageStats, as in
+// codeburn's antigravity provider):
 //
 //	gen_metadata.#1              → chatModel
 //	chatModel.#19 (string)       → responseModel
 //	chatModel.#9.#4              → {#1 seconds, #2 nanos} per-turn timestamp
-//	chatModel.#4                 → usage
-//	usage.#1 + #2 (varint)       → input (fixed system prompt + new input)
+//	chatModel.#4                 → usage (exa.codeium_common_pb.ModelUsageStats)
+//	usage.#1 (varint)            → model enum (NOT tokens)
+//	usage.#2 (varint)            → input, already excluding cache
+//	usage.#3 (varint)            → output total (thinking + response)
+//	usage.#4 (varint)            → cacheWrite
 //	usage.#5 (varint)            → cacheRead
-//	usage.#9 (varint)            → output text
-//	usage.#10 (varint)           → thinking / reasoning
+//	usage.#9 (varint)            → thinking output (stored as reasoning)
+//	usage.#10 (varint)           → response output
 //	usage.#11 (string)           → responseId (dedupe key)
+//
+// OutputTokens holds the whole output (thinking included) and ReasoningTokens
+// the thinking part of it, the same way Codex rows do.
 type antigravityGenMetaHit struct {
 	Model      string
 	Date       string
 	Input      int
 	Output     int
 	CacheRead  int
+	CacheWrite int
 	Reasoning  int
 	ResponseID string
 }
@@ -68,6 +76,7 @@ func scanAntigravityGenMetadata(dbPath string, buckets map[string]*types.DailyUs
 		b.InputTokens += hit.Input
 		b.OutputTokens += hit.Output
 		b.CacheReadTokens += hit.CacheRead
+		b.CacheWriteTokens += hit.CacheWrite
 		b.ReasoningTokens += hit.Reasoning
 		b.Requests++
 	}
@@ -98,11 +107,8 @@ func parseAntigravityGenMetadata(blob []byte, sessionDate string) (antigravityGe
 		return antigravityGenMetaHit{}, false
 	}
 
-	input := int(protoVarintField(usage, 1)) + int(protoVarintField(usage, 2))
-	cacheRead := int(protoVarintField(usage, 5))
-	output := int(protoVarintField(usage, 9))
-	reasoning := int(protoVarintField(usage, 10))
-	if input+output+cacheRead+reasoning == 0 {
+	tokens := antigravityUsageTokens(usage)
+	if tokens.Input+tokens.Output+tokens.CacheRead+tokens.CacheWrite == 0 {
 		return antigravityGenMetaHit{}, false
 	}
 
@@ -125,12 +131,57 @@ func parseAntigravityGenMetadata(blob []byte, sessionDate string) (antigravityGe
 	return antigravityGenMetaHit{
 		Model:      model,
 		Date:       date,
-		Input:      input,
-		Output:     output,
-		CacheRead:  cacheRead,
-		Reasoning:  reasoning,
+		Input:      tokens.Input,
+		Output:     tokens.Output,
+		CacheRead:  tokens.CacheRead,
+		CacheWrite: tokens.CacheWrite,
+		Reasoning:  tokens.Reasoning,
 		ResponseID: protoStringField(usage, 11),
 	}, true
+}
+
+// AntigravityUsageTokens is one ModelUsageStats message in UseJunction terms.
+type AntigravityUsageTokens struct {
+	Input      int
+	Output     int // thinking + response
+	CacheRead  int
+	CacheWrite int
+	Reasoning  int // thinking, part of Output
+}
+
+func antigravityUsageTokens(usage []byte) AntigravityUsageTokens {
+	total, hasTotal := protoVarintFieldOK(usage, 3)
+	output, reasoning := ReconcileAntigravityOutput(int(total), hasTotal, int(protoVarintField(usage, 9)), int(protoVarintField(usage, 10)))
+	return AntigravityUsageTokens{
+		Input:      int(protoVarintField(usage, 2)),
+		Output:     output,
+		CacheRead:  int(protoVarintField(usage, 5)),
+		CacheWrite: int(protoVarintField(usage, 4)),
+		Reasoning:  reasoning,
+	}
+}
+
+// ReconcileAntigravityOutput returns (output, reasoning) from ModelUsageStats'
+// output total (#3) and its thinking (#9) / response (#10) split. The total
+// wins when present; thinking is capped at it. Without a total the split is
+// summed. Mirrors codeburn's reconcileOutputSplit.
+func ReconcileAntigravityOutput(total int, hasTotal bool, thinking, response int) (output, reasoning int) {
+	if thinking < 0 {
+		thinking = 0
+	}
+	if response < 0 {
+		response = 0
+	}
+	if !hasTotal {
+		return thinking + response, thinking
+	}
+	if total < 0 {
+		total = 0
+	}
+	if thinking > total {
+		thinking = total
+	}
+	return total, thinking
 }
 
 func protoTimestampMillis(ts []byte) (int64, bool) {
@@ -173,12 +224,18 @@ func protoStringField(buf []byte, field uint64) string {
 }
 
 func protoVarintField(buf []byte, field uint64) uint64 {
+	v, _ := protoVarintFieldOK(buf, field)
+	return v
+}
+
+// protoVarintFieldOK also reports whether the field is present at all.
+func protoVarintFieldOK(buf []byte, field uint64) (uint64, bool) {
 	for _, item := range protoIterate(buf) {
 		if item.field == field && item.kind == protoWireVarint {
-			return item.varint
+			return item.varint, true
 		}
 	}
-	return 0
+	return 0, false
 }
 
 type protoField struct {
@@ -263,27 +320,52 @@ func EncodeProtoStringField(field uint64, s string) []byte {
 	return EncodeProtoBytesField(field, []byte(s))
 }
 
-// BuildAntigravityGenMetadataBlob builds a minimal gen_metadata protobuf for tests.
-func BuildAntigravityGenMetadataBlob(model, responseID string, inputFixed, inputNew, cacheRead, output, thinking uint64, unixSec int64) []byte {
-	usage := append([]byte(nil), EncodeProtoVarintField(1, inputFixed)...)
-	usage = append(usage, EncodeProtoVarintField(2, inputNew)...)
-	if cacheRead > 0 {
-		usage = append(usage, EncodeProtoVarintField(5, cacheRead)...)
-	}
-	usage = append(usage, EncodeProtoVarintField(9, output)...)
-	if thinking > 0 {
-		usage = append(usage, EncodeProtoVarintField(10, thinking)...)
-	}
-	if responseID != "" {
-		usage = append(usage, EncodeProtoStringField(11, responseID)...)
-	}
+// AntigravityUsageFixture is the ModelUsageStats content of a test blob.
+// Zero fields are left out, as proto3 does; set HasOutput to write #3 = 0.
+type AntigravityUsageFixture struct {
+	ModelEnum  uint64 // #1
+	Input      uint64 // #2
+	Output     uint64 // #3 (thinking + response)
+	HasOutput  bool
+	CacheWrite uint64 // #4
+	CacheRead  uint64 // #5
+	Thinking   uint64 // #9
+	Response   uint64 // #10
+	ResponseID string // #11
+}
 
-	ts := append([]byte(nil), EncodeProtoVarintField(1, uint64(unixSec))...)
-	genInfo := EncodeProtoBytesField(4, ts)
+// EncodeAntigravityUsage builds a ModelUsageStats protobuf for tests.
+func EncodeAntigravityUsage(u AntigravityUsageFixture) []byte {
+	var out []byte
+	put := func(field, v uint64, force bool) {
+		if v > 0 || force {
+			out = append(out, EncodeProtoVarintField(field, v)...)
+		}
+	}
+	put(1, u.ModelEnum, false)
+	put(2, u.Input, false)
+	put(3, u.Output, u.HasOutput)
+	put(4, u.CacheWrite, false)
+	put(5, u.CacheRead, false)
+	put(9, u.Thinking, false)
+	put(10, u.Response, false)
+	if u.ResponseID != "" {
+		out = append(out, EncodeProtoStringField(11, u.ResponseID)...)
+	}
+	return out
+}
 
-	chat := append([]byte(nil), EncodeProtoBytesField(4, usage)...)
-	chat = append(chat, EncodeProtoBytesField(9, genInfo)...)
-	chat = append(chat, EncodeProtoStringField(19, model)...)
+// BuildAntigravityGenMetadataBlob builds a minimal gen_metadata protobuf for
+// tests. unixSec <= 0 leaves out ChatStartMetadata.created_at.
+func BuildAntigravityGenMetadataBlob(model string, usage AntigravityUsageFixture, unixSec int64) []byte {
+	chat := append([]byte(nil), EncodeProtoBytesField(4, EncodeAntigravityUsage(usage))...)
+	if unixSec > 0 {
+		ts := append([]byte(nil), EncodeProtoVarintField(1, uint64(unixSec))...)
+		chat = append(chat, EncodeProtoBytesField(9, EncodeProtoBytesField(4, ts))...)
+	}
+	if model != "" {
+		chat = append(chat, EncodeProtoStringField(19, model)...)
+	}
 	return EncodeProtoBytesField(1, chat)
 }
 

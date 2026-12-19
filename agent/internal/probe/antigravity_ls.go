@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/usejunction/agent/internal/platformdirs"
+	"github.com/usejunction/agent/internal/scan"
 	"github.com/usejunction/agent/internal/types"
 )
 
@@ -27,8 +28,8 @@ const (
 
 var (
 	antigravityLSArgsCSRFRe = regexp.MustCompile(`--csrf_token\s+([0-9a-fA-F-]{36})`)
-	antigravityLSHTTPPortRe  = regexp.MustCompile(`listening on random port at (\d+) for HTTP(?:\s|$)`)
-	antigravityLSStartedRe   = regexp.MustCompile(`LS started on port (\d+)`)
+	antigravityLSHTTPPortRe = regexp.MustCompile(`listening on random port at (\d+) for HTTP(?:\s|$)`)
+	antigravityLSStartedRe  = regexp.MustCompile(`LS started on port (\d+)`)
 )
 
 // antigravityLSEndpointOverride is set by tests.
@@ -105,6 +106,7 @@ func ScanAntigravityUsageFromLS(ctx context.Context) ([]types.DailyUsage, error)
 			b.InputTokens += ev.Input
 			b.OutputTokens += ev.Output
 			b.CacheReadTokens += ev.CacheRead
+			b.CacheWriteTokens += ev.CacheWrite
 			b.ReasoningTokens += ev.Reasoning
 			b.Requests++
 		}
@@ -118,6 +120,7 @@ type antigravityLSUsageEvent struct {
 	Input      int
 	Output     int
 	CacheRead  int
+	CacheWrite int
 	Reasoning  int
 	ResponseID string
 }
@@ -322,16 +325,17 @@ func parseAntigravityGeneratorMetadataJSON(raw []byte) ([]antigravityLSUsageEven
 func parseAntigravityGeneratorMetadataItem(raw json.RawMessage) (antigravityLSUsageEvent, bool) {
 	var item struct {
 		ChatModel *struct {
-			Model          string `json:"model"`
-			ResponseModel  string `json:"responseModel"`
-			Usage          *struct {
-				Model                 string `json:"model"`
-				InputTokens           any    `json:"inputTokens"`
-				OutputTokens          any    `json:"outputTokens"`
-				CacheReadTokens       any    `json:"cacheReadTokens"`
-				ThinkingOutputTokens  any    `json:"thinkingOutputTokens"`
-				ResponseOutputTokens  any    `json:"responseOutputTokens"`
-				ResponseID            string `json:"responseId"`
+			Model         string `json:"model"`
+			ResponseModel string `json:"responseModel"`
+			Usage         *struct {
+				Model                string `json:"model"`
+				InputTokens          any    `json:"inputTokens"`
+				OutputTokens         any    `json:"outputTokens"`
+				CacheReadTokens      any    `json:"cacheReadTokens"`
+				CacheWriteTokens     any    `json:"cacheWriteTokens"`
+				ThinkingOutputTokens any    `json:"thinkingOutputTokens"`
+				ResponseOutputTokens any    `json:"responseOutputTokens"`
+				ResponseID           string `json:"responseId"`
 			} `json:"usage"`
 			ChatStartMetadata *struct {
 				CreatedAt string `json:"createdAt"`
@@ -342,11 +346,14 @@ func parseAntigravityGeneratorMetadataItem(raw json.RawMessage) (antigravityLSUs
 		return antigravityLSUsageEvent{}, false
 	}
 	u := item.ChatModel.Usage
+	// Same ModelUsageStats as gen_metadata, in proto JSON: inputTokens excludes
+	// cache, outputTokens is thinking + response (summed from the split when
+	// absent), thinkingOutputTokens is the reasoning part of it.
 	input := anyToInt(u.InputTokens)
-	output := anyToInt(u.OutputTokens)
+	output, reasoning := scan.ReconcileAntigravityOutput(anyToInt(u.OutputTokens), u.OutputTokens != nil, anyToInt(u.ThinkingOutputTokens), anyToInt(u.ResponseOutputTokens))
 	cacheRead := anyToInt(u.CacheReadTokens)
-	reasoning := anyToInt(u.ThinkingOutputTokens)
-	if input+output+cacheRead+reasoning == 0 {
+	cacheWrite := anyToInt(u.CacheWriteTokens)
+	if input+output+cacheRead+cacheWrite == 0 {
 		return antigravityLSUsageEvent{}, false
 	}
 
@@ -378,6 +385,7 @@ func parseAntigravityGeneratorMetadataItem(raw json.RawMessage) (antigravityLSUs
 		Input:      input,
 		Output:     output,
 		CacheRead:  cacheRead,
+		CacheWrite: cacheWrite,
 		Reasoning:  reasoning,
 		ResponseID: strings.TrimSpace(u.ResponseID),
 	}, true

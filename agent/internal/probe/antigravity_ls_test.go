@@ -126,3 +126,39 @@ func TestScanAntigravityUsageFromLSFixtureServer(t *testing.T) {
 		t.Fatalf("source = %q", rows[0].Source)
 	}
 }
+
+// The live server returns the same ModelUsageStats as gen_metadata, in proto
+// JSON. Cache write must be kept, and without outputTokens the output is
+// thinking + response with thinking as reasoning.
+func TestScanAntigravityUsageFromLSUsageFields(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"generatorMetadata":[
+		  {"chatModel":{"responseModel":"gemini-3.6-flash","usage":{"model":"MODEL_PLACEHOLDER_M84","inputTokens":"1000","thinkingOutputTokens":"120","responseOutputTokens":"180","cacheWriteTokens":"64","cacheReadTokens":"5000","responseId":"a"},"chatStartMetadata":{"createdAt":"2026-07-22T12:00:00Z"}}},
+		  {"chatModel":{"responseModel":"gemini-3.6-flash","usage":{"inputTokens":"10","outputTokens":"50","thinkingOutputTokens":"80","responseOutputTokens":"0","responseId":"b"},"chatStartMetadata":{"createdAt":"2026-07-22T12:05:00Z"}}}
+		]}`))
+	}))
+	defer srv.Close()
+
+	restore := SetAntigravityLSEndpointForTest(srv.URL, "test-csrf")
+	defer restore()
+
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "brain", "cascade-fields"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("ANTIGRAVITY_CLI_ROOT", root)
+
+	rows, err := ScanAntigravityUsageFromLS(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 1 {
+		t.Fatalf("rows = %#v", rows)
+	}
+	r := rows[0]
+	// a: 1000 in, 120+180 out (120 thinking), 64 write, 5000 read.
+	// b: 10 in, outputTokens 50 wins over the split, thinking capped at 50.
+	if r.InputTokens != 1010 || r.OutputTokens != 350 || r.ReasoningTokens != 170 || r.CacheWriteTokens != 64 || r.CacheReadTokens != 5000 {
+		t.Fatalf("row = in=%d out=%d reason=%d cacheWrite=%d cacheRead=%d", r.InputTokens, r.OutputTokens, r.ReasoningTokens, r.CacheWriteTokens, r.CacheReadTokens)
+	}
+}
