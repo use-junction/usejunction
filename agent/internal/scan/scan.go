@@ -538,7 +538,7 @@ func scanClaudeStatsCache(path string) ([]types.DailyUsage, error) {
 					Source:           "claude_stats_cache",
 					Requests:         1,
 				}
-				row.EstimatedCost = EstimateCost(model, row.InputTokens, row.OutputTokens, row.CacheReadTokens, row.CacheWriteTokens)
+				row.EstimatedCost = EstimateCostForTool("claude", model, row.InputTokens, row.OutputTokens, row.CacheReadTokens, row.CacheWriteTokens)
 				result = append(result, row)
 			}
 		}
@@ -567,7 +567,7 @@ func scanClaudeStatsCache(path string) ([]types.DailyUsage, error) {
 			Source:           "claude_stats_cache",
 			Requests:         1,
 		}
-		row.EstimatedCost = EstimateCost(model, row.InputTokens, row.OutputTokens, row.CacheReadTokens, row.CacheWriteTokens)
+		row.EstimatedCost = EstimateCostForTool("claude", model, row.InputTokens, row.OutputTokens, row.CacheReadTokens, row.CacheWriteTokens)
 		result = append(result, row)
 	}
 	return result, nil

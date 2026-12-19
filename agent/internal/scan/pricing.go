@@ -99,9 +99,46 @@ func HasListPrice(model string) bool {
 	return false
 }
 
-// BillableInputTokens returns uncached input for OpenAI-style semantics.
+// inputIncludesCacheByTool says, per tool name the agent emits, whether its
+// input token count already contains the cache-read tokens.
+//
+//   - true (OpenAI style): input = uncached + cache read, so cache read is
+//     subtracted before pricing input. Codex rollouts and Copilot OTel spans.
+//   - false (Anthropic style): input is the uncached part only, and cache read
+//     is reported beside it. OpenCode (tokens.total = input + output +
+//     reasoning + cache.read + cache.write), Antigravity, and the Cline family
+//     (Cline, Roo), which normalise every provider to this shape.
+//
+// Any tool name containing "claude" is Anthropic style. Tools not listed keep
+// the OpenAI-style default.
+var inputIncludesCacheByTool = map[string]bool{
+	"codex":       true,
+	"codex-work":  true,
+	"copilot":     true,
+	"opencode":    false,
+	"antigravity": false,
+	"cline":       false,
+	"roo":         false,
+}
+
+// InputIncludesCache reports whether tool's input tokens already contain its
+// cache-read tokens. See inputIncludesCacheByTool.
+func InputIncludesCache(tool string) bool {
+	t := strings.ToLower(strings.TrimSpace(tool))
+	if strings.Contains(t, "claude") {
+		return false
+	}
+	if includes, ok := inputIncludesCacheByTool[t]; ok {
+		return includes
+	}
+	return true
+}
+
+// BillableInputTokens returns the uncached input tokens to price at the input
+// rate: input minus cache read when the tool counts cache inside input, else
+// input unchanged.
 func BillableInputTokens(tool string, input, cacheRead int) int {
-	if tool == "claude" || strings.Contains(strings.ToLower(tool), "claude") {
+	if !InputIncludesCache(tool) {
 		return input
 	}
 	uncached := input - cacheRead
@@ -124,7 +161,9 @@ func EstimateCostForTool(tool, model string, input, output, cacheRead, cacheWrit
 	return cost
 }
 
-// EstimateCost computes USD cost from token buckets using codex/openai semantics.
+// EstimateCost computes USD cost from token buckets using codex/openai
+// semantics (input includes cache read). Use EstimateCostForTool when the
+// tool is known.
 func EstimateCost(model string, input, output, cacheRead, cacheWrite int) float64 {
 	return EstimateCostForTool("codex", model, input, output, cacheRead, cacheWrite)
 }

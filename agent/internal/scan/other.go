@@ -43,7 +43,7 @@ func ScanCopilot(refresh bool) ([]types.DailyUsage, error) {
 	result := make([]types.DailyUsage, 0, len(buckets))
 	for _, b := range buckets {
 		if b.EstimatedCost == 0 {
-			b.EstimatedCost = EstimateCost(b.Model, b.InputTokens, b.OutputTokens, b.CacheReadTokens, b.CacheWriteTokens)
+			b.EstimatedCost = EstimateCostForTool("copilot", b.Model, b.InputTokens, b.OutputTokens, b.CacheReadTokens, b.CacheWriteTokens)
 		}
 		result = append(result, *b)
 	}
@@ -206,7 +206,7 @@ func ScanClineFamily(tool string, refresh bool) ([]types.DailyUsage, error) {
 	result := make([]types.DailyUsage, 0, len(buckets))
 	for _, b := range buckets {
 		if b.EstimatedCost == 0 {
-			b.EstimatedCost = EstimateCost(b.Model, b.InputTokens, b.OutputTokens, b.CacheReadTokens, b.CacheWriteTokens)
+			b.EstimatedCost = EstimateCostForTool(tool, b.Model, b.InputTokens, b.OutputTokens, b.CacheReadTokens, b.CacheWriteTokens)
 		}
 		result = append(result, *b)
 	}
