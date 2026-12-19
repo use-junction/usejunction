@@ -240,13 +240,72 @@ func SessionAccountHint(toolName, path string) string {
 	return ""
 }
 
-// sessionHintsChanged reports whether any file's session hint disagrees with
-// the account it was saved under, so cached aggregates must be rebuilt.
+// sessionHintsChanged reports whether any file's session or folder hint
+// disagrees with the account it was saved under, so cached aggregates must be
+// rebuilt.
 func sessionHintsChanged(toolName string, saved map[string]string, current map[string]SourceWatermark) bool {
 	for _, wm := range current {
-		if hint := SessionAccountHint(toolName, wm.Path); hint != "" && strings.TrimSpace(saved[wm.Path]) != hint {
+		hint := SessionAccountHint(toolName, wm.Path)
+		if hint == "" {
+			hint, _ = RootAccountHint(toolName, wm.Path)
+		}
+		if hint != "" && strings.TrimSpace(saved[wm.Path]) != hint {
 			return true
 		}
 	}
 	return false
+}
+
+var rootAccounts sync.Map // toolName -> map[root]accountKey
+
+// SetRootAccounts records which login owns each log folder for a provider that
+// keeps one folder per login (Claude Code's CLAUDE_CONFIG_DIR). A root mapped
+// to "" belongs to a login nobody could name: its rows stay unattributed
+// instead of falling back to the signed-in login.
+func SetRootAccounts(toolName string, byRoot map[string]string) {
+	toolName = strings.ToLower(strings.TrimSpace(toolName))
+	if toolName == "" {
+		return
+	}
+	if len(byRoot) == 0 {
+		rootAccounts.Delete(toolName)
+		return
+	}
+	cleaned := make(map[string]string, len(byRoot))
+	for root, key := range byRoot {
+		if root = strings.TrimSpace(root); root != "" {
+			cleaned[filepath.Clean(root)] = strings.TrimSpace(key)
+		}
+	}
+	rootAccounts.Store(toolName, cleaned)
+}
+
+// RootAccountHint returns the login that owns the folder path sits in. known
+// is false when no recorded folder holds path; known with an empty key means
+// the folder's login is unknown.
+func RootAccountHint(toolName, path string) (key string, known bool) {
+	v, ok := rootAccounts.Load(strings.ToLower(strings.TrimSpace(toolName)))
+	if !ok {
+		return "", false
+	}
+	byRoot, _ := v.(map[string]string)
+	best := ""
+	for root, account := range byRoot {
+		if len(root) > len(best) && pathUnderRoot(path, root) {
+			best, key, known = root, account, true
+		}
+	}
+	return key, known
+}
+
+// UnattributedMetadataKey marks usage rows from a log folder whose login is
+// unknown. Such rows keep an empty account key and must not be credited to
+// the signed-in login; no collection switch matches them, so they are never
+// uploaded.
+const UnattributedMetadataKey = "accountUnattributed"
+
+// Unattributed reports whether row came from a folder whose login is unknown.
+func Unattributed(row types.DailyUsage) bool {
+	v, _ := row.Metadata[UnattributedMetadataKey].(bool)
+	return v
 }

@@ -180,8 +180,16 @@ func processFile(
 	}
 	defer f.Close()
 
+	// A desktop session hint names the login that ran this session. Otherwise
+	// the config folder's own login owns it, and only a file outside any known
+	// folder falls back to the signed-in login.
 	sessionHint := SessionAccountHint(tool, path)
-	accountKey := RememberFile(accountFiles, path, sessionHint, signedIn)
+	explicit, fallback := sessionHint, signedIn
+	rootKey, inRoot := RootAccountHint(tool, path)
+	if explicit == "" && inRoot {
+		explicit, fallback = rootKey, ""
+	}
+	accountKey := RememberFile(accountFiles, path, explicit, fallback)
 	lastModel := ""
 	_ = forEachJSONLLine(f, defaultJSONLMaxKeep, func(line []byte) error {
 		var row map[string]any
@@ -194,8 +202,8 @@ func processFile(
 				lastModel = model
 			}
 		}
-		if acc := AccountFromRecord(row); acc != "" && sessionHint == "" {
-			accountKey = RememberFile(accountFiles, path, acc, signedIn)
+		if acc := AccountFromRecord(row); acc != "" && explicit == "" {
+			accountKey = RememberFile(accountFiles, path, acc, fallback)
 		}
 
 		hit := parser(row)
@@ -241,10 +249,17 @@ func processFile(
 			repoKey = repository.Host + "/" + repository.Owner + "/" + repository.Name
 		}
 		key := hit.date + "|" + hit.model + "|" + repoKey + "|" + accountKey
+		unattributed := accountKey == "" && inRoot
+		if unattributed {
+			key += "|unattributed"
+		}
 		if buckets[key] == nil {
 			buckets[key] = &types.DailyUsage{
 				Date: hit.date, ToolName: tool, Model: hit.model, AccountKey: accountKey,
 				Repository: repository, Source: "local_scan",
+			}
+			if unattributed {
+				buckets[key].Metadata = map[string]any{UnattributedMetadataKey: true}
 			}
 		}
 		b := buckets[key]
