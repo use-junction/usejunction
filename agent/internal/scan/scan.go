@@ -3,7 +3,7 @@
 //
 //   - Codex / Claude Code: ~/.codex/sessions and ~/.claude/projects JSONL
 //   - Cursor: state.vscdb + ai-code-tracking.db (sqlite)
-//   - Antigravity: ~/.gemini/antigravity*/conversations/*.db (sqlite UsageMetadata)
+//   - Antigravity: ~/.gemini/antigravity*/conversations/*.db (sqlite gen_metadata protobuf)
 //   - Copilot Chat: agent-traces.db (sqlite) and optional debug JSONL
 //   - Cline / Roo: VS Code/Cursor globalStorage extension task JSON
 //   - OpenCode: ~/.local/share/opencode/opencode.db (message-level tokens/cost)

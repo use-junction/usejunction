@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestParseAntigravityGeneratorMetadataJSON(t *testing.T) {
@@ -90,6 +91,8 @@ func TestParseAntigravityLSMainLog(t *testing.T) {
 }
 
 func TestScanAntigravityUsageFromLSFixtureServer(t *testing.T) {
+	t.Setenv("USEJUNCTION_HOME", t.TempDir())
+	created := time.Now().UTC().Add(-time.Hour).Format(time.RFC3339)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != antigravityLSGeneratorPath {
 			http.NotFound(w, r)
@@ -99,7 +102,7 @@ func TestScanAntigravityUsageFromLSFixtureServer(t *testing.T) {
 			http.Error(w, `{"code":"unauthenticated"}`, http.StatusUnauthorized)
 			return
 		}
-		_, _ = w.Write([]byte(`{"generatorMetadata":[{"chatModel":{"responseModel":"gemini-3.6-flash","usage":{"inputTokens":"10","outputTokens":"4","responseId":"a"},"chatStartMetadata":{"createdAt":"2026-07-22T12:00:00Z"}}}]}`))
+		_, _ = w.Write([]byte(`{"generatorMetadata":[{"chatModel":{"responseModel":"gemini-3.6-flash","usage":{"inputTokens":"10","outputTokens":"4","responseId":"a"},"chatStartMetadata":{"createdAt":"` + created + `"}}}]}`))
 	}))
 	defer srv.Close()
 
@@ -131,10 +134,12 @@ func TestScanAntigravityUsageFromLSFixtureServer(t *testing.T) {
 // JSON. Cache write must be kept, and without outputTokens the output is
 // thinking + response with thinking as reasoning.
 func TestScanAntigravityUsageFromLSUsageFields(t *testing.T) {
+	t.Setenv("USEJUNCTION_HOME", t.TempDir())
+	day := time.Now().UTC().Add(-24 * time.Hour).Format("2006-01-02")
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"generatorMetadata":[
-		  {"chatModel":{"responseModel":"gemini-3.6-flash","usage":{"model":"MODEL_PLACEHOLDER_M84","inputTokens":"1000","thinkingOutputTokens":"120","responseOutputTokens":"180","cacheWriteTokens":"64","cacheReadTokens":"5000","responseId":"a"},"chatStartMetadata":{"createdAt":"2026-07-22T12:00:00Z"}}},
-		  {"chatModel":{"responseModel":"gemini-3.6-flash","usage":{"inputTokens":"10","outputTokens":"50","thinkingOutputTokens":"80","responseOutputTokens":"0","responseId":"b"},"chatStartMetadata":{"createdAt":"2026-07-22T12:05:00Z"}}}
+		  {"chatModel":{"responseModel":"gemini-3.6-flash","usage":{"model":"MODEL_PLACEHOLDER_M84","inputTokens":"1000","thinkingOutputTokens":"120","responseOutputTokens":"180","cacheWriteTokens":"64","cacheReadTokens":"5000","responseId":"a"},"chatStartMetadata":{"createdAt":"` + day + `T12:00:00Z"}}},
+		  {"chatModel":{"responseModel":"gemini-3.6-flash","usage":{"inputTokens":"10","outputTokens":"50","thinkingOutputTokens":"80","responseOutputTokens":"0","responseId":"b"},"chatStartMetadata":{"createdAt":"` + day + `T12:05:00Z"}}}
 		]}`))
 	}))
 	defer srv.Close()

@@ -41,7 +41,7 @@ func TestAntigravityModelUsageStatsFieldMap(t *testing.T) {
 	db.Close()
 
 	buckets := map[string]*types.DailyUsage{}
-	if err := scanAntigravityGenMetadata(dbPath, buckets, map[string]bool{}); err != nil {
+	if err := scanAntigravityGenMetadata(dbPath, buckets, newAntigravitySeen()); err != nil {
 		t.Fatal(err)
 	}
 	if len(buckets) != 1 {

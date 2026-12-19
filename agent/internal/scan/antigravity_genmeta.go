@@ -3,7 +3,9 @@ package scan
 import (
 	"database/sql"
 	"encoding/binary"
+	"fmt"
 	"os"
+	"sort"
 	"time"
 
 	"github.com/usejunction/agent/internal/sqlitedb"
@@ -40,7 +42,60 @@ type antigravityGenMetaHit struct {
 	ResponseID string
 }
 
-func scanAntigravityGenMetadata(dbPath string, buckets map[string]*types.DailyUsage, seen map[string]bool) error {
+// antigravityCheckpointStepType is a context-compaction step. Its summarization
+// call is recorded only in the step's own metadata (#9 usage); every other
+// step's #9 repeats its generation's usage, so only these count.
+const antigravityCheckpointStepType = 23
+
+// antigravitySeen counts each generation once across conversations: by
+// response id, and a compaction step by its step index and usage (a fork
+// starts as a copy of its parent's database, so it holds the parent's
+// generations and earlier compactions with the same ids and numbers).
+type antigravitySeen struct {
+	responseIDs map[string]bool
+	steps       map[string]bool
+}
+
+func newAntigravitySeen() *antigravitySeen {
+	return &antigravitySeen{responseIDs: map[string]bool{}, steps: map[string]bool{}}
+}
+
+// firstResponse reports whether id is new, and records it. An empty id (no
+// key to match on) always counts.
+func (s *antigravitySeen) firstResponse(id string) bool {
+	if id == "" {
+		return true
+	}
+	if s.responseIDs[id] {
+		return false
+	}
+	s.responseIDs[id] = true
+	return true
+}
+
+func (s *antigravitySeen) firstStep(key string) bool {
+	if s.steps[key] {
+		return false
+	}
+	s.steps[key] = true
+	return true
+}
+
+func (s *antigravitySeen) responseIDList() []string {
+	out := make([]string, 0, len(s.responseIDs))
+	for id := range s.responseIDs {
+		out = append(out, id)
+	}
+	sort.Strings(out)
+	return out
+}
+
+type antigravityStep struct {
+	Type     int
+	Metadata []byte
+}
+
+func scanAntigravityGenMetadata(dbPath string, buckets map[string]*types.DailyUsage, seen *antigravitySeen) error {
 	if _, err := os.Stat(dbPath); err != nil {
 		return err
 	}
@@ -51,27 +106,14 @@ func scanAntigravityGenMetadata(dbPath string, buckets map[string]*types.DailyUs
 	defer db.Close()
 
 	sessionDate := loadAntigravitySessionDate(db, dbPath)
+	steps := loadAntigravitySteps(db)
 	rows, err := db.Query(`SELECT data FROM gen_metadata ORDER BY idx`)
 	if err != nil {
 		return nil // table missing → not a gen_metadata DB
 	}
 	defer rows.Close()
 
-	for rows.Next() {
-		var blob []byte
-		if err := rows.Scan(&blob); err != nil || len(blob) == 0 {
-			continue
-		}
-		hit, ok := parseAntigravityGenMetadata(blob, sessionDate)
-		if !ok {
-			continue
-		}
-		if hit.ResponseID != "" {
-			if seen[hit.ResponseID] {
-				continue
-			}
-			seen[hit.ResponseID] = true
-		}
+	add := func(hit antigravityGenMetaHit) {
 		b := antigravityBucket(buckets, hit.Date, hit.Model, antigravityUsageSource)
 		b.InputTokens += hit.Input
 		b.OutputTokens += hit.Output
@@ -80,9 +122,59 @@ func scanAntigravityGenMetadata(dbPath string, buckets map[string]*types.DailyUs
 		b.ReasoningTokens += hit.Reasoning
 		b.Requests++
 	}
-	return rows.Err()
+
+	var calls []antigravityModelCall
+	for rows.Next() {
+		var blob []byte
+		if err := rows.Scan(&blob); err != nil || len(blob) == 0 {
+			continue
+		}
+		stepIdx := antigravityGenStepIndices(blob)
+		fallback := sessionDate
+		if len(stepIdx) > 0 {
+			if d := antigravityStepDate(steps[stepIdx[0]]); d != "" {
+				fallback = d
+			}
+		}
+		hit, ok := parseAntigravityGenMetadata(blob, fallback)
+		if !ok {
+			continue
+		}
+		call := antigravityModelCall{At: -1, Model: hit.Model}
+		if len(stepIdx) > 0 {
+			call.At = stepIdx[0]
+		}
+		calls = append(calls, call)
+		if !seen.firstResponse(hit.ResponseID) {
+			continue
+		}
+		add(hit)
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+
+	idxs := make([]int, 0, len(steps))
+	for idx := range steps {
+		idxs = append(idxs, idx)
+	}
+	sort.Ints(idxs)
+	for _, idx := range idxs {
+		hit, ok := parseAntigravityCompactionStep(idx, steps[idx], calls, sessionDate)
+		if !ok {
+			continue
+		}
+		key := fmt.Sprintf("checkpoint:%d:%d:%d:%d:%d:%d", idx, hit.Input, hit.Output, hit.CacheRead, hit.CacheWrite, hit.Reasoning)
+		if !seen.firstStep(key) {
+			continue
+		}
+		add(hit)
+	}
+	return nil
 }
 
+// loadAntigravitySessionDate is the conversation's start day
+// (trajectory_metadata_blob #2), else the file's modified day.
 func loadAntigravitySessionDate(db *sql.DB, dbPath string) string {
 	var blob []byte
 	err := db.QueryRow(`SELECT data FROM trajectory_metadata_blob LIMIT 1`).Scan(&blob)
@@ -94,20 +186,145 @@ func loadAntigravitySessionDate(db *sql.DB, dbPath string) string {
 	if info, err := os.Stat(dbPath); err == nil {
 		return info.ModTime().UTC().Format("2006-01-02")
 	}
-	return time.Now().UTC().Format("2006-01-02")
+	return ""
 }
 
+// loadAntigravitySteps reads steps.step_type and steps.metadata by idx. Missing
+// table or columns → empty.
+func loadAntigravitySteps(db *sql.DB) map[int]antigravityStep {
+	out := map[int]antigravityStep{}
+	rows, err := db.Query(`SELECT idx, step_type, metadata FROM steps`)
+	if err != nil {
+		return out
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var idx, stepType int
+		var meta []byte
+		if rows.Scan(&idx, &stepType, &meta) == nil {
+			out[idx] = antigravityStep{Type: stepType, Metadata: meta}
+		}
+	}
+	return out
+}
+
+// antigravityGenStepIndices returns gen_metadata #2, the generation's step
+// indices (packed, or repeated varints).
+func antigravityGenStepIndices(blob []byte) []int {
+	var out []int
+	for _, item := range protoIterate(blob) {
+		if item.field != 2 {
+			continue
+		}
+		switch item.kind {
+		case protoWireVarint:
+			out = append(out, int(item.varint))
+		case protoWireBytes:
+			buf := item.bytes
+			for len(buf) > 0 {
+				v, n := binary.Uvarint(buf)
+				if n <= 0 {
+					break
+				}
+				out = append(out, int(v))
+				buf = buf[n:]
+			}
+		}
+	}
+	return out
+}
+
+// antigravityStepDate is a step's time (steps.metadata #1, a Timestamp) as a
+// UTC day, or "".
+func antigravityStepDate(step antigravityStep) string {
+	if ms, ok := protoTimestampMillis(protoMessageField(step.Metadata, 1)); ok && ms > 0 {
+		return time.UnixMilli(ms).UTC().Format("2006-01-02")
+	}
+	return ""
+}
+
+type antigravityModelCall struct {
+	At    int // first step index, -1 when unknown
+	Model string
+}
+
+// parseAntigravityCompactionStep reads a compaction step's own summarization
+// call: usage at metadata #9, model at #24 (#8 name / #20 display name), time
+// at #1. Without a model name it takes the model call before the step, else the
+// first after it, else the last one.
+func parseAntigravityCompactionStep(idx int, step antigravityStep, calls []antigravityModelCall, fallbackDate string) (antigravityGenMetaHit, bool) {
+	if step.Type != antigravityCheckpointStepType || len(step.Metadata) == 0 {
+		return antigravityGenMetaHit{}, false
+	}
+	usage := protoMessageField(step.Metadata, 9)
+	if usage == nil {
+		return antigravityGenMetaHit{}, false
+	}
+	tokens := antigravityUsageTokens(usage)
+	if tokens.Input+tokens.Output == 0 {
+		return antigravityGenMetaHit{}, false
+	}
+	model := ""
+	if info := protoMessageField(step.Metadata, 24); info != nil {
+		for _, raw := range []string{protoStringField(info, 8), protoStringField(info, 20)} {
+			if m := normalizeAntigravityModelName(raw); m != "" {
+				model = m
+				break
+			}
+		}
+	}
+	if model == "" {
+		model = antigravityCompactionModel(calls, idx)
+	}
+	date := antigravityStepDate(step)
+	if date == "" {
+		date = fallbackDate
+	}
+	return antigravityGenMetaHit{
+		Model:      model,
+		Date:       date,
+		Input:      tokens.Input,
+		Output:     tokens.Output,
+		CacheRead:  tokens.CacheRead,
+		CacheWrite: tokens.CacheWrite,
+		Reasoning:  tokens.Reasoning,
+	}, true
+}
+
+func antigravityCompactionModel(calls []antigravityModelCall, idx int) string {
+	before, after := "", ""
+	for _, c := range calls {
+		if c.At < 0 {
+			continue
+		}
+		if c.At <= idx {
+			before = c.Model
+		} else if after == "" {
+			after = c.Model
+		}
+	}
+	switch {
+	case before != "":
+		return before
+	case after != "":
+		return after
+	case len(calls) > 0:
+		return calls[len(calls)-1].Model
+	}
+	return "unknown"
+}
+
+// parseAntigravityGenMetadata decodes one gen_metadata row. sessionDate dates a
+// generation without ChatStartMetadata.created_at (the caller passes the first
+// step's day, else the conversation's).
 func parseAntigravityGenMetadata(blob []byte, sessionDate string) (antigravityGenMetaHit, bool) {
 	chatModel := protoMessageField(blob, 1)
 	if chatModel == nil {
 		return antigravityGenMetaHit{}, false
 	}
 	usage := protoMessageField(chatModel, 4)
-	if usage == nil {
-		return antigravityGenMetaHit{}, false
-	}
 
-	tokens := antigravityUsageTokens(usage)
+	tokens := antigravityUsageTokens(usage).add(antigravityFailedAttemptTokens(chatModel))
 	if tokens.Input+tokens.Output+tokens.CacheRead+tokens.CacheWrite == 0 {
 		return antigravityGenMetaHit{}, false
 	}
@@ -147,6 +364,34 @@ type AntigravityUsageTokens struct {
 	CacheRead  int
 	CacheWrite int
 	Reasoning  int // thinking, part of Output
+}
+
+func (t AntigravityUsageTokens) add(o AntigravityUsageTokens) AntigravityUsageTokens {
+	return AntigravityUsageTokens{
+		Input:      t.Input + o.Input,
+		Output:     t.Output + o.Output,
+		CacheRead:  t.CacheRead + o.CacheRead,
+		CacheWrite: t.CacheWrite + o.CacheWrite,
+		Reasoning:  t.Reasoning + o.Reasoning,
+	}
+}
+
+// antigravityFailedAttemptTokens sums the attempts that failed and were
+// retried: ChatModelMetadata #17 lists every attempt (RetryInfo: #2 usage, #5
+// retry reason). The successful attempt has no reason and repeats the main
+// usage, so only attempts with a reason count.
+func antigravityFailedAttemptTokens(chatModel []byte) AntigravityUsageTokens {
+	var total AntigravityUsageTokens
+	for _, item := range protoIterate(chatModel) {
+		if item.field != 17 || item.kind != protoWireBytes {
+			continue
+		}
+		if protoVarintField(item.bytes, 5) == 0 {
+			continue
+		}
+		total = total.add(antigravityUsageTokens(protoMessageField(item.bytes, 2)))
+	}
+	return total
 }
 
 func antigravityUsageTokens(usage []byte) AntigravityUsageTokens {

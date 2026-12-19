@@ -36,6 +36,13 @@ type ScanSnapshot struct {
 	Aggregates   []types.DailyUsage         `json:"aggregates"`
 	Sources      map[string]SourceWatermark `json:"sources"`
 	AccountFiles map[string]string          `json:"accountFiles,omitempty"`
+	// AntigravityLive keeps what the live Antigravity language server returned,
+	// per conversation id, so .pb usage survives the app closing.
+	AntigravityLive map[string]AntigravityLiveConversation `json:"antigravityLive,omitempty"`
+	// AntigravityLocalResponseIDs are the response ids counted from .db files,
+	// so live rows never add the same generation again. nil until the first
+	// .db scan that records them.
+	AntigravityLocalResponseIDs []string `json:"antigravityLocalResponseIds"`
 }
 
 func scanSnapshotPath() string {

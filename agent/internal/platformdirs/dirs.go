@@ -134,6 +134,38 @@ func GeminiAntigravityRoots() []string {
 	}
 }
 
+// AntigravityConversationRoots returns every folder whose conversations/ and
+// implicit/ subfolders hold Antigravity conversations: GeminiAntigravityRoots,
+// ~/.gemini/antigravity-acp, and on macOS the folders Orca launches `agy acp`
+// with (only the macOS location is known). An ANTIGRAVITY_CLI_ROOT pin returns
+// only itself.
+func AntigravityConversationRoots() []string {
+	if v := strings.TrimSpace(os.Getenv("ANTIGRAVITY_CLI_ROOT")); v != "" {
+		return []string{v}
+	}
+	roots := append(GeminiAntigravityRoots(), filepath.Join(GeminiHome(), "antigravity-acp"))
+	if runtime.GOOS == "darwin" {
+		roots = append(roots, OrcaAntigravityRoots(filepath.Join(UserConfigRoot(), "orca"))...)
+	}
+	return roots
+}
+
+// OrcaAntigravityRoots lists Orca's Antigravity data folders under orcaDir:
+// antigravity-chat/antigravity-acp and each agy-sessions/<hash>.
+func OrcaAntigravityRoots(orcaDir string) []string {
+	roots := []string{filepath.Join(orcaDir, "antigravity-chat", "antigravity-acp")}
+	entries, err := os.ReadDir(filepath.Join(orcaDir, "agy-sessions"))
+	if err != nil {
+		return roots
+	}
+	for _, ent := range entries {
+		if ent.IsDir() {
+			roots = append(roots, filepath.Join(orcaDir, "agy-sessions", ent.Name()))
+		}
+	}
+	return roots
+}
+
 func OpenCodeCandidates() []string {
 	home := Home()
 	return []string{

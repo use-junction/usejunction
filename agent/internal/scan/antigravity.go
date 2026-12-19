@@ -1,18 +1,14 @@
 package scan
 
 import (
-	"database/sql"
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"regexp"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/usejunction/agent/internal/config"
 	"github.com/usejunction/agent/internal/platformdirs"
-	"github.com/usejunction/agent/internal/sqlitedb"
 	"github.com/usejunction/agent/internal/types"
 )
 
@@ -32,34 +28,23 @@ const (
 //	            Verified=false, CalculationVersion=usage-v2
 //
 // Source precedence (do not double-count date|model):
-//  1. conversations/*.db gen_metadata protobuf → antigravity_usage (tokens+requests)
-//  1b. steps.step_payload UsageMetadata → antigravity_usage
-//  2. Live LS GetCascadeTrajectoryGeneratorMetadata → antigravity_usage (merged by provider)
+//  1. conversations/*.db gen_metadata protobuf (+ failed attempts and
+//     compaction steps) → antigravity_usage (tokens+requests)
+//  2. Live LS GetCascadeTrajectoryGeneratorMetadata for conversations with no
+//     .db → antigravity_usage, kept per conversation in the scan snapshot so it
+//     survives the app closing (see antigravity_live.go)
 //  3. brain transcript.jsonl MODEL turns → antigravity_local (requests only)
 //
+// Generations are counted once by response id across .db files and live rows.
+//
 // Note: newer Antigravity IDE builds store conversations as *.pb (not *.db). Those
-// blobs are not gen_metadata and do not yield tokens offline — open the IDE so the
-// live LS path can supply antigravity_usage, otherwise cost stays $0.
+// blobs are not gen_metadata and do not yield tokens offline — the live LS path
+// supplies them while the IDE is open, and the snapshot keeps them afterwards.
 //
 // Never as usage rows: modelCredits, oauth, prompt bodies.
 
 // antigravityRootsOverride is set by tests.
 var antigravityRootsOverride []string
-
-var (
-	usageJSONKeys = []struct {
-		input  string
-		output string
-		total  string
-	}{
-		{"promptTokenCount", "candidatesTokenCount", "totalTokenCount"},
-		{"prompt_token_count", "candidates_token_count", "total_token_count"},
-		{"input_tokens", "output_tokens", "total_tokens"},
-		{"promptTokens", "completionTokens", "totalTokens"},
-		{"prompt_tokens", "completion_tokens", "total_tokens"},
-	}
-	tokenNearLabelRe = regexp.MustCompile(`(?i)(prompt[_ ]?token(?:s|_count)?|input[_ ]?token(?:s)?|completion[_ ]?token(?:s)?|candidates[_ ]?token(?:s|_count)?|output[_ ]?token(?:s)?|total[_ ]?token(?:s|_count)?)[^0-9]{0,24}(\d{1,9})`)
-)
 
 // MergeAntigravityUsage prefers token-bearing antigravity_usage rows over
 // request-only antigravity_local rows for the same date|model key.
@@ -142,7 +127,7 @@ func finalizeAntigravityUsage(b *types.DailyUsage) {
 }
 
 // ScanAntigravityLocal harvests usage from Antigravity local stores:
-//   - conversations/*.db gen_metadata + step_payload UsageMetadata (tokens)
+//   - conversations/*.db gen_metadata, failed attempts and compaction steps (tokens)
 //   - brain/**/transcript.jsonl model turns (requests only)
 //
 // Live LS token extraction is merged by the provider (see MergeAntigravityUsage).
@@ -150,7 +135,10 @@ func ScanAntigravityLocal(forceFull bool) ([]types.DailyUsage, error) {
 	cacheFile := filepath.Join(config.CacheDir(), "antigravity-local.json")
 	current, keys := antigravityLocalSourceKeys()
 	snap, _ := LoadScanSnapshot()
-	if !forceFull && SQLiteSourcesUnchanged(snap, current, keys) {
+	// Live rows need the response ids the .db files hold; rescan once when a
+	// snapshot from before they were recorded has none.
+	idsKnown := snap.AntigravityLocalResponseIDs != nil || len(antigravityConversationDBs()) == 0
+	if !forceFull && idsKnown && SQLiteSourcesUnchanged(snap, current, keys) {
 		usageRows := AggregatesForSource(snap, "antigravity", antigravityUsageSource)
 		localRows := AggregatesForSource(snap, "antigravity", antigravityLocalSource)
 		if len(usageRows) > 0 || len(localRows) > 0 || len(keys) == 0 {
@@ -160,10 +148,9 @@ func ScanAntigravityLocal(forceFull bool) ([]types.DailyUsage, error) {
 
 	usageBuckets := map[string]*types.DailyUsage{}
 	localBuckets := map[string]*types.DailyUsage{}
-	seenResponseIDs := map[string]bool{}
+	seen := newAntigravitySeen()
 	for _, dbPath := range antigravityConversationDBs() {
-		_ = scanAntigravityGenMetadata(dbPath, usageBuckets, seenResponseIDs)
-		_ = scanAntigravityConversationDB(dbPath, usageBuckets)
+		_ = scanAntigravityGenMetadata(dbPath, usageBuckets, seen)
 	}
 	for _, path := range antigravityBrainTranscripts() {
 		_ = scanAntigravityBrainTranscript(path, localBuckets)
@@ -198,6 +185,7 @@ func ScanAntigravityLocal(forceFull bool) ([]types.DailyUsage, error) {
 	_ = CommitScanSnapshotUpdate(func(snap *ScanSnapshot) {
 		snap.Aggregates = ReplaceSourceAggregates(snap.Aggregates, "antigravity", antigravityUsageSource, usageOnly)
 		snap.Aggregates = ReplaceSourceAggregates(snap.Aggregates, "antigravity", antigravityLocalSource, localOnly)
+		snap.AntigravityLocalResponseIDs = seen.responseIDList() // never nil
 		if snap.Sources == nil {
 			snap.Sources = map[string]SourceWatermark{}
 		}
@@ -219,27 +207,63 @@ func antigravityRoots() []string {
 	if antigravityRootsOverride != nil {
 		return antigravityRootsOverride
 	}
-	return platformdirs.GeminiAntigravityRoots()
+	return platformdirs.AntigravityConversationRoots()
 }
 
-func antigravityConversationDBs() []string {
-	var out []string
+// antigravityConversationFile is one conversation on disk: conversations/*.db
+// or *.pb, or implicit/*.pb.
+type antigravityConversationFile struct {
+	ID      string
+	Path    string
+	DB      bool
+	ModTime time.Time
+}
+
+func antigravityConversationFiles() []antigravityConversationFile {
+	var out []antigravityConversationFile
 	for _, root := range antigravityRoots() {
-		conv := filepath.Join(root, "conversations")
-		entries, err := os.ReadDir(conv)
-		if err != nil {
+		for _, sub := range []string{"conversations", "implicit"} {
+			dir := filepath.Join(root, sub)
+			entries, err := os.ReadDir(dir)
+			if err != nil {
+				continue
+			}
+			for _, ent := range entries {
+				name := ent.Name()
+				if ent.IsDir() {
+					continue
+				}
+				ext := filepath.Ext(name)
+				if ext != ".db" && ext != ".pb" {
+					continue
+				}
+				info, err := ent.Info()
+				if err != nil {
+					continue
+				}
+				out = append(out, antigravityConversationFile{
+					ID:      strings.TrimSuffix(name, ext),
+					Path:    filepath.Join(dir, name),
+					DB:      ext == ".db",
+					ModTime: info.ModTime(),
+				})
+			}
+		}
+	}
+	return out
+}
+
+// antigravityConversationDBs returns one .db per conversation id; a copy of the
+// same id under another root is skipped.
+func antigravityConversationDBs() []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, f := range antigravityConversationFiles() {
+		if !f.DB || seen[f.ID] {
 			continue
 		}
-		for _, ent := range entries {
-			name := ent.Name()
-			if ent.IsDir() || !strings.HasSuffix(name, ".db") {
-				continue
-			}
-			if strings.HasSuffix(name, "-wal") || strings.HasSuffix(name, "-shm") {
-				continue
-			}
-			out = append(out, filepath.Join(conv, name))
-		}
+		seen[f.ID] = true
+		out = append(out, f.Path)
 	}
 	return out
 }
@@ -406,264 +430,4 @@ func normalizeAntigravityModelName(raw string) string {
 	default:
 		return strings.ToLower(strings.ReplaceAll(s, " ", "-"))
 	}
-}
-
-func scanAntigravityConversationDB(dbPath string, buckets map[string]*types.DailyUsage) error {
-	if _, err := os.Stat(dbPath); err != nil {
-		return err
-	}
-	db, err := sqlitedb.OpenReadonly(dbPath)
-	if err != nil {
-		return err
-	}
-	defer db.Close()
-
-	modelByCascade := loadAntigravityModels(db)
-	dayByCascade := loadAntigravityDays(db)
-
-	rows, err := db.Query(`
-		SELECT cascade_id, step_payload, COALESCE(created_at, 0)
-		FROM steps
-		WHERE step_payload IS NOT NULL
-	`)
-	if err != nil {
-		// Older / alternate schemas: try without created_at.
-		rows, err = db.Query(`SELECT cascade_id, step_payload, 0 FROM steps WHERE step_payload IS NOT NULL`)
-		if err != nil {
-			return err
-		}
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var cascadeID string
-		var payload []byte
-		var createdAt int64
-		if err := rows.Scan(&cascadeID, &payload, &createdAt); err != nil {
-			continue
-		}
-		input, output, ok := parseAntigravityUsagePayload(payload)
-		if !ok || input+output == 0 {
-			continue
-		}
-		model := modelByCascade[cascadeID]
-		date := dayByCascade[cascadeID]
-		if date == "" && createdAt > 0 {
-			sec := createdAt
-			if createdAt > 1_000_000_000_000 {
-				sec = createdAt / 1000
-			}
-			date = time.Unix(sec, 0).UTC().Format("2006-01-02")
-		}
-		b := antigravityBucket(buckets, date, model, antigravityUsageSource)
-		b.InputTokens += input
-		b.OutputTokens += output
-		b.Requests++
-	}
-	return rows.Err()
-}
-
-func loadAntigravityModels(db *sql.DB) map[string]string {
-	out := map[string]string{}
-	rows, err := db.Query(`SELECT cascade_id, COALESCE(model, '') FROM trajectory_meta`)
-	if err != nil {
-		return out
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id, model string
-		if rows.Scan(&id, &model) == nil && id != "" && model != "" {
-			out[id] = model
-		}
-	}
-	return out
-}
-
-func loadAntigravityDays(db *sql.DB) map[string]string {
-	out := map[string]string{}
-	rows, err := db.Query(`SELECT cascade_id, COALESCE(created_at, 0) FROM trajectory_meta`)
-	if err != nil {
-		return out
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id string
-		var createdAt int64
-		if rows.Scan(&id, &createdAt) != nil || id == "" || createdAt == 0 {
-			continue
-		}
-		sec := createdAt
-		if createdAt > 1_000_000_000_000 {
-			sec = createdAt / 1000
-		}
-		out[id] = time.Unix(sec, 0).UTC().Format("2006-01-02")
-	}
-	return out
-}
-
-func parseAntigravityUsagePayload(payload []byte) (input, output int, ok bool) {
-	if len(payload) == 0 {
-		return 0, 0, false
-	}
-	// JSON object or embedded JSON with UsageMetadata.
-	if hit, found := parseAntigravityUsageJSON(payload); found {
-		return hit.input, hit.output, true
-	}
-	// Plaintext / protobuf blob with labeled token counts near field names.
-	if in, out, found := parseAntigravityUsageLabels(payload); found {
-		return in, out, true
-	}
-	return 0, 0, false
-}
-
-type antigravityTokenHit struct {
-	input  int
-	output int
-}
-
-func parseAntigravityUsageJSON(payload []byte) (antigravityTokenHit, bool) {
-	trimmed := bytesTrimSpace(payload)
-	if len(trimmed) == 0 {
-		return antigravityTokenHit{}, false
-	}
-	candidates := [][]byte{trimmed}
-	// Sometimes UsageMetadata is nested inside a larger JSON document as a string.
-	if idx := indexFold(trimmed, []byte(`"usageMetadata"`)); idx >= 0 {
-		candidates = append(candidates, trimmed[idx:])
-	}
-	if idx := indexFold(trimmed, []byte(`"usage_metadata"`)); idx >= 0 {
-		candidates = append(candidates, trimmed[idx:])
-	}
-	for _, cand := range candidates {
-		var root any
-		if json.Unmarshal(cand, &root) != nil {
-			// Try to locate a JSON object substring.
-			if obj := extractJSONObject(cand); obj != nil {
-				root = nil
-				if json.Unmarshal(obj, &root) != nil {
-					continue
-				}
-			} else {
-				continue
-			}
-		}
-		if hit, ok := findUsageInJSON(root); ok {
-			return hit, true
-		}
-	}
-	return antigravityTokenHit{}, false
-}
-
-func findUsageInJSON(v any) (antigravityTokenHit, bool) {
-	switch t := v.(type) {
-	case map[string]any:
-		for _, keys := range usageJSONKeys {
-			in := jsonInt(t, keys.input)
-			out := jsonInt(t, keys.output)
-			if in+out > 0 {
-				return antigravityTokenHit{input: in, output: out}, true
-			}
-			if total := jsonInt(t, keys.total); total > 0 {
-				return antigravityTokenHit{input: total, output: 0}, true
-			}
-		}
-		for _, nestedKey := range []string{"usageMetadata", "usage_metadata", "usage", "UsageMetadata"} {
-			if nested, ok := t[nestedKey]; ok {
-				if hit, found := findUsageInJSON(nested); found {
-					return hit, true
-				}
-			}
-		}
-		for _, nested := range t {
-			if hit, found := findUsageInJSON(nested); found {
-				return hit, true
-			}
-		}
-	case []any:
-		for _, nested := range t {
-			if hit, found := findUsageInJSON(nested); found {
-				return hit, true
-			}
-		}
-	}
-	return antigravityTokenHit{}, false
-}
-
-func parseAntigravityUsageLabels(payload []byte) (input, output int, ok bool) {
-	matches := tokenNearLabelRe.FindAllSubmatch(payload, -1)
-	if len(matches) == 0 {
-		return 0, 0, false
-	}
-	for _, m := range matches {
-		if len(m) < 3 {
-			continue
-		}
-		label := strings.ToLower(string(m[1]))
-		n, err := strconv.Atoi(string(m[2]))
-		if err != nil || n < 0 {
-			continue
-		}
-		switch {
-		case strings.Contains(label, "prompt") || strings.Contains(label, "input"):
-			input += n
-			ok = true
-		case strings.Contains(label, "completion") || strings.Contains(label, "candidates") || strings.Contains(label, "output"):
-			output += n
-			ok = true
-		case strings.Contains(label, "total") && input+output == 0:
-			input += n
-			ok = true
-		}
-	}
-	return input, output, ok
-}
-
-func jsonInt(m map[string]any, key string) int {
-	v, ok := m[key]
-	if !ok {
-		return 0
-	}
-	switch n := v.(type) {
-	case float64:
-		return int(n)
-	case int:
-		return n
-	case int64:
-		return int(n)
-	case json.Number:
-		i, _ := n.Int64()
-		return int(i)
-	case string:
-		i, _ := strconv.Atoi(n)
-		return i
-	default:
-		return 0
-	}
-}
-
-func bytesTrimSpace(b []byte) []byte {
-	return []byte(strings.TrimSpace(string(b)))
-}
-
-func indexFold(haystack, needle []byte) int {
-	return strings.Index(strings.ToLower(string(haystack)), strings.ToLower(string(needle)))
-}
-
-func extractJSONObject(b []byte) []byte {
-	start := -1
-	depth := 0
-	for i, c := range b {
-		if c == '{' {
-			if depth == 0 {
-				start = i
-			}
-			depth++
-		} else if c == '}' && depth > 0 {
-			depth--
-			if depth == 0 && start >= 0 {
-				return b[start : i+1]
-			}
-		}
-	}
-	return nil
 }
