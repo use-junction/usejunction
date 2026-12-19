@@ -79,8 +79,19 @@ export function isPlaceholderAccount(
   return row.accountKey.startsWith(`${toolName.trim()}:`);
 }
 
+/**
+ * The tool whose login switch governs `toolName`'s data. Codex desktop sessions
+ * are tagged `codex-work`, but they run on the same ~/.codex login the agent
+ * reports (and an admin switches on) as `codex`. Must match CollectionTool in
+ * agent/internal/accountpolicy/policy.go.
+ */
+export function collectionAccountTool(toolName: string): string {
+  const name = toolName.trim();
+  return name.toLowerCase() === "codex-work" ? "codex" : name;
+}
+
 export function usageAccountToken(toolName: string, accountKey?: string | null): string {
-  return `${toolName.trim()}\0${normalizeAccountKey(accountKey)}`;
+  return `${collectionAccountTool(toolName)}\0${normalizeAccountKey(accountKey)}`;
 }
 
 export function keepUsageRow(toolName: string, accountKey: string | undefined | null, allowed: Set<string>): boolean {

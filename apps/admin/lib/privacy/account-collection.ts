@@ -2,6 +2,7 @@ import { prisma } from "@usejunction/db";
 import { toolDisplayName } from "@/lib/tools/catalog";
 import type { CollectionStream, PublicCollectionAccount, PublicCollectionEvent } from "@/lib/privacy/account-collection-types";
 import {
+  collectionAccountTool,
   developerSwitchBlocked,
   isGatedCollectionTool,
   loggingEffectivelyEnabled,
@@ -497,7 +498,7 @@ export async function deviceAccountStreamAllowed(params: {
   accountKey?: string | null;
   stream: CollectionStream;
 }): Promise<boolean> {
-  const toolName = params.toolName.trim();
+  const toolName = collectionAccountTool(params.toolName);
   const accountKey = normalizeAccountKey(params.accountKey);
   if (!isGatedCollectionTool(toolName) || !accountKey) return false;
   const account = await prisma.toolAccount.findFirst({
