@@ -40,14 +40,27 @@ func NormalizeKey(accountKey, email string) string {
 	return strings.ToLower(strings.TrimSpace(email))
 }
 
-func Match(accounts []Account, toolName, accountKey, email string) *Account {
+// CollectionTool names the tool whose login switch governs toolName's data.
+// Codex desktop sessions are tagged codex-work, but they run on the same
+// ~/.codex login as the CLI, which the agent reports (and an admin switches
+// on) as codex. Must match collectionAccountTool in
+// apps/admin/lib/privacy/account-collection-policy.ts.
+func CollectionTool(toolName string) string {
 	tool := strings.ToLower(strings.TrimSpace(toolName))
+	if tool == "codex-work" {
+		return ToolCodex
+	}
+	return tool
+}
+
+func Match(accounts []Account, toolName, accountKey, email string) *Account {
+	tool := CollectionTool(toolName)
 	key := NormalizeKey(accountKey, email)
 	emailNorm := strings.ToLower(strings.TrimSpace(email))
 	var emailMatch *Account
 	for i := range accounts {
 		row := &accounts[i]
-		if strings.ToLower(strings.TrimSpace(row.ToolName)) != tool {
+		if CollectionTool(row.ToolName) != tool {
 			continue
 		}
 		if NormalizeKey(row.AccountKey, row.Email) == key && key != "" {

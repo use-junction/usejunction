@@ -48,3 +48,25 @@ func TestMatchByEmailWhenKeyUnknown(t *testing.T) {
 		t.Fatal("a switched login must stay off")
 	}
 }
+
+// Codex desktop rollouts are tagged codex-work but run on the ~/.codex login
+// the agent reports as codex, so that login's switch must cover them (#205).
+func TestCodexWorkUsageFollowsCodexLogin(t *testing.T) {
+	policy := &Policy{Accounts: []Account{{ToolName: "codex", AccountKey: "acct-1", UsageEnabled: true, LoggingEnabled: true}}}
+	if !UsageAllowed(policy, "codex-work", "acct-1", "") {
+		t.Fatal("codex-work usage on the switched-on codex login should be allowed")
+	}
+	if !LoggingAllowed(policy, "codex-work", "acct-1", "") {
+		t.Fatal("codex-work logging on the switched-on codex login should be allowed")
+	}
+	if UsageAllowed(policy, "codex-work", "acct-2", "") {
+		t.Fatal("codex-work usage on an unknown login must stay off")
+	}
+	if UsageAllowed(policy, "codex-work", "", "") {
+		t.Fatal("codex-work usage with no login must stay off")
+	}
+	off := &Policy{Accounts: []Account{{ToolName: "codex", AccountKey: "acct-1", UsageEnabled: true, UsageAdminLocked: true}}}
+	if UsageAllowed(off, "codex-work", "acct-1", "") {
+		t.Fatal("an admin lock on the codex login must cover codex-work")
+	}
+}

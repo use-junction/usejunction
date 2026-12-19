@@ -192,6 +192,9 @@ func TestProcessCodexWorkFileAttributesSurfaceAndTools(t *testing.T) {
 }
 
 func TestScanCodexForcesRequestOnTokenOnlyUsageRow(t *testing.T) {
+	// ScanCodex saves its cache and scan snapshot; keep them out of the real
+	// ~/.usejunction.
+	configtest.WithIsolatedHome(t)
 	dir := t.TempDir()
 	sessions := filepath.Join(dir, "sessions")
 	if err := os.MkdirAll(sessions, 0o755); err != nil {
