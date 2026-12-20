@@ -53,6 +53,12 @@ export const RESOURCE_ENTRIES: { slug: string; category: ResourceCategorySlug; s
   { slug: "personal-vs-company-api-keys", category: "spend", section: "guides" },
   { slug: "what-is-ai-coding-observability", category: "observability", section: "blog" },
   { slug: "open-source-wakatime-alternative-for-ai-coding", category: "observability", section: "guides" },
+  { slug: "grok-build-usage-limits", category: "usage", section: "guides" },
+  { slug: "copilot-ai-credits", category: "spend", section: "guides" },
+  { slug: "what-is-tokenmaxxing", category: "observability", section: "blog" },
+  { slug: "grok-build-vs-claude-code-vs-codex-pricing", category: "spend", section: "blog" },
+  { slug: "codexbar-for-windows", category: "usage", section: "blog" },
+  { slug: "litellm-alternative-claude-code-spend", category: "spend", section: "blog" },
 ];
 
 export function resourceCategory(slug: string): ResourceCategory | undefined {

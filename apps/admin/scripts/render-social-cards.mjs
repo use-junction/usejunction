@@ -30,6 +30,12 @@ const CARDS = [
   { slug: "personal-vs-company-api-keys", title: "Find personal accounts on your team’s AI coding tools", shot: "tool-accounts" },
   { slug: "what-is-ai-coding-observability", title: "What is AI coding observability?", shot: "overview" },
   { slug: "open-source-wakatime-alternative-for-ai-coding", title: "An open-source WakaTime alternative for AI coding", shot: "usage" },
+  { slug: "grok-build-usage-limits", title: "How to check Grok Build usage and limits", shot: "limits" },
+  { slug: "copilot-ai-credits", title: "GitHub Copilot AI credits explained", shot: "cost" },
+  { slug: "what-is-tokenmaxxing", title: "What is tokenmaxxing? And what to measure instead", from: "codeburn-alternative-for-teams", shot: "work" },
+  { slug: "grok-build-vs-claude-code-vs-codex-pricing", title: "Grok Build vs Claude Code vs Codex: what each costs a team", from: "check-claude-team-usage", shot: "usejunction-limits" },
+  { slug: "codexbar-for-windows", title: "CodexBar for Windows: what works today", from: "codexbar-for-teams", shot: "limits" },
+  { slug: "litellm-alternative-claude-code-spend", title: "A LiteLLM alternative for Claude Code spend", from: "codexbar-for-teams", shot: "people" },
 ];
 
 const C = { paper: "#f3f2ea", ink: "#111210", line: "#c9c8bd" };

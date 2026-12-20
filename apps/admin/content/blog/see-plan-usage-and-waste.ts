@@ -46,6 +46,8 @@ export const SEE_PLAN_USAGE_AND_WASTE_POST: BlogPost = {
     "/blog/ai-coding-observability-vs-jellyfish-dx-linearb",
     "/guides/claude-premium-vs-standard-seat",
     "/solutions/ai-coding-seat-utilization",
+    "/guides/grok-build-usage-limits",
+    "/guides/copilot-ai-credits",
   ],
   steps: {
     title: "How to find idle seats",

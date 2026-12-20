@@ -129,6 +129,7 @@ export const compareCodexbar: ContentPage = {
     "/solutions/ai-coding-seat-utilization",
     "/for/codex",
     "/blog/codeburn-alternative-for-teams",
+    "/blog/codexbar-for-windows",
     "/guides/see-plan-usage-and-waste",
   ],
 };
@@ -167,7 +168,7 @@ export const compareHelicone: ContentPage = {
         "No. Start with the local agent and usage signals. Gateway-style control is optional roadmap after you have context.",
     },
   ],
-  relatedPaths: ["/compare/portkey", "/compare/langfuse", "/guides/see-team-ai-coding-usage"],
+  relatedPaths: ["/compare/portkey", "/compare/langfuse", "/guides/see-team-ai-coding-usage", "/blog/litellm-alternative-claude-code-spend"],
 };
 
 export const comparePortkey: ContentPage = {
@@ -197,7 +198,7 @@ export const comparePortkey: ContentPage = {
     },
   ],
   faq: [],
-  relatedPaths: ["/compare/helicone", "/compare/langfuse", "/"],
+  relatedPaths: ["/compare/helicone", "/compare/langfuse", "/blog/litellm-alternative-claude-code-spend", "/"],
 };
 
 export const compareLangfuse: ContentPage = {
