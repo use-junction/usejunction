@@ -45,6 +45,8 @@ export const SEE_MY_TEAMS_AI_SPEND_POST: BlogPost = {
     "/guides/see-plan-usage-and-waste",
     "/guides/personal-vs-company-api-keys",
     "/solutions/ai-coding-spend-management",
+    "/guides/copilot-ai-credits",
+    "/blog/grok-build-vs-claude-code-vs-codex-pricing",
   ],
   steps: {
     // The live post's question heading; it ranks with it.

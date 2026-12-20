@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
+  collectionAccountTool,
   defaultCollectionFlags,
   developerSwitchBlocked,
   isGatedCollectionTool,
@@ -95,4 +96,15 @@ test("any number of logins can be opted in independently", () => {
   assert.equal(keepUsageRow("cursor", "personal", allowed), true);
   assert.equal(keepUsageRow("cursor", "work", allowed), false);
   assert.equal(keepUsageRow("cursor", "contractor", allowed), true);
+});
+
+test("Codex desktop usage counts under the Codex login it runs on", () => {
+  // The agent reports the ~/.codex login as codex; desktop rollouts are tagged codex-work.
+  const allowed = new Set(["codex\0acct-1"]);
+  assert.equal(keepUsageRow("codex-work", "acct-1", allowed), true);
+  assert.equal(keepUsageRow("codex", "acct-1", allowed), true);
+  assert.equal(keepUsageRow("codex-work", "acct-2", allowed), false);
+  assert.equal(keepUsageRow("codex-work", "", allowed), false);
+  assert.equal(collectionAccountTool(" codex-work "), "codex");
+  assert.equal(collectionAccountTool("cursor"), "cursor");
 });

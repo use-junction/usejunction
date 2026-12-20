@@ -90,3 +90,99 @@ func TestSessionAccountHintMatchesSubagentLogs(t *testing.T) {
 		t.Errorf("other tools must not use claude hints, got %q", got)
 	}
 }
+
+func TestRootAccountsFileEachFoldersSessionsUnderItsLogin(t *testing.T) {
+	configtest.WithIsolatedHome(t)
+	if err := os.MkdirAll(configtest.CacheDir(t), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	base := t.TempDir()
+	work := filepath.Join(base, "work", "projects")
+	personal := filepath.Join(base, "personal", "projects")
+	unknown := filepath.Join(base, "unknown", "projects")
+	for _, dir := range []string{work, personal, unknown} {
+		if err := os.MkdirAll(filepath.Join(dir, "-repo"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeClaudeSession(t, filepath.Join(work, "-repo"), "sess-work", 7)
+	writeClaudeSession(t, filepath.Join(personal, "-repo"), "sess-personal", 5)
+	writeClaudeSession(t, filepath.Join(unknown, "-repo"), "sess-unknown", 3)
+
+	SetSignedInAccount("claude", "work@acme.dev")
+	SetRootAccounts("claude", map[string]string{
+		work:     "work@acme.dev",
+		personal: "me@home.dev",
+		unknown:  "",
+	})
+	t.Cleanup(func() {
+		SetSignedInAccount("claude", "")
+		SetRootAccounts("claude", nil)
+	})
+
+	rows, err := ScanClaude([]string{work, personal, unknown}, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	totals := map[string]int{}
+	for _, row := range rows {
+		key := row.AccountKey
+		if Unattributed(row) {
+			key = "(unattributed)" + key
+		}
+		totals[key] += row.OutputTokens
+	}
+	want := map[string]int{"work@acme.dev": 7, "me@home.dev": 5, "(unattributed)": 3}
+	if fmt.Sprint(totals) != fmt.Sprint(want) {
+		t.Fatalf("output by account = %v, want %v", totals, want)
+	}
+}
+
+func TestSessionReachedThroughTwoFoldersCountsOnce(t *testing.T) {
+	configtest.WithIsolatedHome(t)
+	if err := os.MkdirAll(configtest.CacheDir(t), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	base := t.TempDir()
+	first := filepath.Join(base, "a", "projects")
+	second := filepath.Join(base, "b", "projects")
+	if err := os.MkdirAll(filepath.Join(first, "-repo"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(second, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	writeClaudeSession(t, filepath.Join(first, "-repo"), "sess-1", 9)
+	// The second folder reaches the same session through a symlink.
+	if err := os.Symlink(filepath.Join(first, "-repo"), filepath.Join(second, "-repo")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(second, "-copy"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	// And a plain copy of the same session file.
+	data, err := os.ReadFile(filepath.Join(first, "-repo", "sess-1.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(second, "-copy", "sess-1.jsonl"), data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	rows, err := ScanClaude([]string{first, second, first}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	output, requests := 0, 0
+	for _, row := range rows {
+		output += row.OutputTokens
+		requests += row.Requests
+	}
+	if output != 9 || requests != 1 {
+		t.Fatalf("output=%d requests=%d, want 9 and 1", output, requests)
+	}
+	events := ScanClaudeEvents([]string{first, second, first}, time.Time{})
+	if len(events) != 1 || events[0].Output != 9 {
+		t.Fatalf("events = %+v, want one event of 9", events)
+	}
+}

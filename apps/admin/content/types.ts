@@ -152,6 +152,21 @@ export type BlogPost = {
   primaryKeyword: string;
   secondaryKeywords?: string[];
   topics: string[];
+  /**
+   * Products the post is about, named in JSON-LD as SoftwareApplication with their own site, so answer engines tie the
+   * page to the right product. A topic with the same name is replaced by this entry in `mentions`.
+   */
+  software?: { name: string; url: string; sameAs?: string[] }[];
+  /**
+   * The term a "what is X" post defines, in one sentence that stands alone. JSON-LD carries it as a DefinedTerm, the
+   * shape answer engines read a definition from.
+   */
+  defines?: { term: string; definition: string };
+  /**
+   * Where the post's facts were read: the vendor's own page or the article that reported them. JSON-LD only (as
+   * `citation`). The page shows no sources line.
+   */
+  sources?: { name: string; url: string }[];
   publishedAt: string;
   updatedAt: string;
   readingMinutes: number;

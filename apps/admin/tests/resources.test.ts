@@ -33,6 +33,12 @@ const LIVE_URLS = {
   "when-does-claude-usage-reset": "/guides/when-does-claude-usage-reset",
   "claude-code-cost-usage-team": "/guides/claude-code-cost-usage-team",
   "check-codex-usage-limits": "/guides/check-codex-usage-limits",
+  "grok-build-usage-limits": "/guides/grok-build-usage-limits",
+  "copilot-ai-credits": "/guides/copilot-ai-credits",
+  "what-is-tokenmaxxing": "/blog/what-is-tokenmaxxing",
+  "grok-build-vs-claude-code-vs-codex-pricing": "/blog/grok-build-vs-claude-code-vs-codex-pricing",
+  "codexbar-for-windows": "/blog/codexbar-for-windows",
+  "litellm-alternative-claude-code-spend": "/blog/litellm-alternative-claude-code-spend",
 };
 
 test("every post keeps the URL it was published and indexed at", () => {
@@ -160,4 +166,31 @@ test("the usage guides target the biggest searches the product answers, and the 
   for (const path of ["/guides/claude-usage-tracker", "/guides/claude-usage-credits"]) expect(related).toContain(path);
   expect(bySlug["claude-team-usage-limits"].relatedPaths).toContain("/guides/when-does-claude-usage-reset");
   expect(bySlug["codexbar-for-teams"].relatedPaths).toContain("/guides/check-codex-usage-limits");
+});
+
+// Searches sized in reports/blog-opportunities-competitor-search-2026-12-19.md. Each post has to say the words people type
+// in its search title, its heading and its address, or it can't rank for them.
+test.each([
+  ["grok-build-usage-limits", "grok build usage", /Grok Build Usage/],
+  ["copilot-ai-credits", "copilot ai credits", /Copilot AI Credits/],
+  ["what-is-tokenmaxxing", "tokenmaxxing", /What Is Tokenmaxxing\?/],
+  ["grok-build-vs-claude-code-vs-codex-pricing", "grok build vs claude code", /Grok Build vs Claude Code vs Codex/],
+  ["codexbar-for-windows", "codexbar windows", /CodexBar for Windows/],
+  ["litellm-alternative-claude-code-spend", "litellm alternative", /LiteLLM Alternative/],
+] as const)("%s carries its search phrase and is in the sitemap", (slug, keyword, phrase) => {
+  const post = BLOG_POSTS.find((item) => item.slug === slug)!;
+  expect(post.primaryKeyword).toBe(keyword);
+  expect(post.seoTitle).toMatch(phrase);
+  expect(post.title).toMatch(phrase);
+  for (const word of keyword.split(" ").filter((part) => part !== "vs")) expect(post.path, word).toContain(word);
+  expect(buildSitemapEntries().some((entry) => entry.path === post.path)).toBe(true);
+});
+
+test("the Grok Build posts say it used to be Cursor, and the Copilot post gives the credit price", () => {
+  const bySlug = Object.fromEntries(BLOG_POSTS.map((item) => [item.slug, item]));
+  for (const slug of ["grok-build-usage-limits", "grok-build-vs-claude-code-vs-codex-pricing"]) {
+    expect(bySlug[slug].faq!.map((item) => item.question), slug).toContain("Is Grok Build the same as Cursor?");
+  }
+  expect(bySlug["copilot-ai-credits"].answer).toContain("$0.01");
+  expect(JSON.stringify(bySlug["copilot-ai-credits"].blocks)).toContain("1,900");
 });

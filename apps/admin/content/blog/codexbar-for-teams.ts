@@ -48,6 +48,8 @@ export const CODEXBAR_FOR_TEAMS_POST: BlogPost = {
     "/guides/see-plan-usage-and-waste",
     "/guides/claude-team-usage-limits",
     "/compare/codexbar",
+    "/blog/codeburn-alternative-for-teams",
+    "/blog/codexbar-for-windows",
     "/for/codex",
   ],
   steps: {

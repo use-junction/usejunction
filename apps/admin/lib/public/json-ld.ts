@@ -237,8 +237,14 @@ export function buildBlogPostJsonLd(post: BlogPost) {
       wordCount: blogWordCount(post),
       timeRequired: `PT${post.readingMinutes}M`,
       keywords: [post.primaryKeyword, ...(post.secondaryKeywords ?? []), ...post.topics].join(", "),
-      about: { "@type": "Thing", name: post.primaryKeyword },
-      mentions: post.topics.map((name) => ({ "@type": "Thing", name })),
+      about: post.defines
+        ? { "@type": "DefinedTerm", "@id": `${url}#term`, name: post.defines.term, description: post.defines.definition, url }
+        : { "@type": "Thing", name: post.primaryKeyword },
+      ...(post.sources?.length ? { citation: post.sources.map((source) => ({ "@type": "WebPage", name: source.name, url: source.url })) } : {}),
+      mentions: [
+        ...(post.software ?? []).map((app) => ({ "@type": "SoftwareApplication", name: app.name, url: app.url, ...(app.sameAs ? { sameAs: app.sameAs } : {}) })),
+        ...post.topics.filter((name) => !post.software?.some((app) => app.name === name)).map((name) => ({ "@type": "Thing", name })),
+      ],
       isPartOf: { "@type": "Blog", "@id": `${absoluteUrl(RESOURCES_PATH)}#blog`, name: `${siteConfig.name} Resources`, url: absoluteUrl(RESOURCES_PATH) },
       author: {
         "@type": "Person",
@@ -284,6 +290,7 @@ export function buildBlogPostJsonLd(post: BlogPost) {
         name: step.title,
         text: step.body.map((part) => part.text).join(""),
         url: `${url}#${step.id}`,
+        ...(step.image ? { image: absoluteUrl(step.image.src) } : {}),
       })),
     });
   }

@@ -55,6 +55,11 @@ type Config struct {
 	// Off by default; only a user-initiated `claude-desktop connect` sets it, and
 	// the keychain is never touched while it is false.
 	ClaudeDesktopUsageConsent bool `json:"claudeDesktopUsageConsent,omitempty"`
+	// ClaudeConfigDirs lists extra Claude Code config folders to read, for
+	// people who run a second login with CLAUDE_CONFIG_DIR in their shell: the
+	// background service never sees that variable. Each folder's sessions are
+	// filed under that folder's own login.
+	ClaudeConfigDirs []string `json:"claudeConfigDirs,omitempty"`
 }
 
 const DefaultLocalSyncPort = 47832

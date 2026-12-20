@@ -63,6 +63,7 @@ export const CLAUDE_PREMIUM_VS_STANDARD_SEAT_POST: BlogPost = {
     "/blog/claude-for-startups-team-seats",
     "/guides/claude-usage-credits",
     "/solutions/ai-coding-seat-utilization",
+    "/blog/grok-build-vs-claude-code-vs-codex-pricing",
   ],
   steps: {
     // The live guide's how-to heading; it ranks with it.

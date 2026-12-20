@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/usejunction/agent/internal/claudedirs"
 	"github.com/usejunction/agent/internal/probe"
 	"github.com/usejunction/agent/internal/scan"
 	"github.com/usejunction/agent/internal/types"
@@ -62,18 +63,15 @@ func (p *ClaudeProvider) OtherAccounts(ctx context.Context) []types.ToolAccount 
 }
 
 func (p *ClaudeProvider) ScanLocalUsage(ctx context.Context, refresh bool) ([]types.DailyUsage, error) {
-	// Desktop-launched sessions name their login; everything else falls back
-	// to the active one.
+	// Desktop-launched sessions name their login; every other session belongs
+	// to the login of the config folder it sits in.
 	scan.SetSessionAccounts(p.ID(), probe.ClaudeSessionAccountKeys())
+	scan.SetRootAccounts(p.ID(), probe.ClaudeProjectRootAccounts())
 	return scan.ScanClaude(ClaudeProjectRoots(), refresh)
 }
 
-// ClaudeProjectRoots lists the folders Claude Code may keep session logs in.
+// ClaudeProjectRoots lists the folders Claude Code may keep session logs in:
+// the projects folder of every config folder (see claudedirs.Folders).
 func ClaudeProjectRoots() []string {
-	home, _ := os.UserHomeDir()
-	return []string{
-		filepath.Join(claudeConfigDir(), "projects"),
-		filepath.Join(home, ".claude", "projects"),
-		filepath.Join(home, ".config", "claude", "projects"),
-	}
+	return claudedirs.ProjectRoots()
 }

@@ -46,6 +46,7 @@ export const AI_CODING_OBSERVABILITY_VS_EI_POST: BlogPost = {
     "/guides/see-plan-usage-and-waste",
     "/blog/what-is-ai-coding-observability",
     "/compare/engineering-intelligence",
+    "/blog/what-is-tokenmaxxing",
   ],
   steps: {
     title: "How to find wasted Cursor seats",

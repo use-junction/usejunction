@@ -19,6 +19,12 @@ import { SEE_PLAN_USAGE_AND_WASTE_POST } from "@/content/blog/see-plan-usage-and
 import { SEE_TEAM_AI_CODING_USAGE_POST } from "@/content/blog/see-team-ai-coding-usage";
 import { AI_CODING_OBSERVABILITY_POST } from "@/content/blog/what-is-ai-coding-observability";
 import { WHEN_DOES_CLAUDE_USAGE_RESET_POST } from "@/content/blog/when-does-claude-usage-reset";
+import { CODEXBAR_FOR_WINDOWS_POST } from "@/content/blog/codexbar-for-windows";
+import { COPILOT_AI_CREDITS_POST } from "@/content/blog/copilot-ai-credits";
+import { GROK_BUILD_USAGE_LIMITS_POST } from "@/content/blog/grok-build-usage-limits";
+import { GROK_BUILD_VS_CLAUDE_CODE_VS_CODEX_PRICING_POST } from "@/content/blog/grok-build-vs-claude-code-vs-codex-pricing";
+import { LITELLM_ALTERNATIVE_CLAUDE_CODE_SPEND_POST } from "@/content/blog/litellm-alternative-claude-code-spend";
+import { WHAT_IS_TOKENMAXXING_POST } from "@/content/blog/what-is-tokenmaxxing";
 import type { BlogPost } from "@/content/types";
 
 /** Every resource. Each one is built the same way; see content/blog/shared.ts. */
@@ -44,6 +50,12 @@ export const BLOG_POSTS: BlogPost[] = [
   PERSONAL_VS_COMPANY_API_KEYS_POST,
   AI_CODING_OBSERVABILITY_POST,
   OPEN_SOURCE_WAKATIME_ALTERNATIVE_POST,
+  GROK_BUILD_USAGE_LIMITS_POST,
+  COPILOT_AI_CREDITS_POST,
+  WHAT_IS_TOKENMAXXING_POST,
+  GROK_BUILD_VS_CLAUDE_CODE_VS_CODEX_PRICING_POST,
+  CODEXBAR_FOR_WINDOWS_POST,
+  LITELLM_ALTERNATIVE_CLAUDE_CODE_SPEND_POST,
 ];
 
 export function getBlogPostBySlug(slug: string): BlogPost | undefined {

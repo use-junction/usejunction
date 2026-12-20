@@ -142,6 +142,37 @@ const SHOTS = {
     nw("usage", "usage", [565, 1200, 2256, 1170]),
     card("fleet", [565, 660, 1280, 800]),
   ],
+  // Posts from the competitor search report (issue #210). Vendor screens are public pages captured logged out at
+  // 1440 wide @2x on 2026-12-19: grok.com/pricing (Teams tab), claude.com/pricing (Team & Enterprise tab),
+  // chatgpt.com/pricing (Business & Enterprise tab), github.com/features/copilot/plans (For businesses tab),
+  // tokscale.ai (builder names blurred), codexbar.app, github.com/Finesssee/Win-CodexBar and
+  // docs.litellm.ai/docs/tutorials/claude_code_max_subscription.
+  "grok-build-usage-limits": [nw("limits", "cursor", [565, 870, 2256, 970]), card("cursor", [565, 870, 1280, 800])],
+  "copilot-ai-credits": [
+    { name: "business-plans", src: "copilot-business", frame: "none", backdrop: "none", width: 752, crop: [196, 942, 2488, 1440] },
+    nw("cost", "cost", [565, 490, 2256, 720]),
+    card("copilot", [565, 440, 1280, 800]),
+  ],
+  "what-is-tokenmaxxing": [
+    { name: "tokscale", frame: "none", backdrop: "none", width: 568, crop: [304, 700, 1136, 604], blur: [[392, 856, 330, 70], [392, 944, 330, 70], [392, 1032, 330, 70], [392, 1120, 330, 70], [392, 1196, 330, 92]] },
+    card("work", [1922, 375, 880, 550]),
+  ],
+  "grok-build-vs-claude-code-vs-codex-pricing": [
+    { name: "grok-teams", frame: "none", backdrop: "none", width: 556, crop: [304, 924, 1112, 420] },
+    { name: "claude-team", frame: "none", backdrop: "none", width: 465, crop: [484, 1545, 930, 530] },
+    { name: "chatgpt-business", frame: "none", backdrop: "none", width: 552, crop: [309, 1034, 1105, 610] },
+    { name: "card", src: "grok-teams", ...CARD, crop: [304, 924, 1112, 695] },
+  ],
+  "codexbar-for-windows": [
+    { name: "codexbar-app", frame: "none", backdrop: "none", width: 752, crop: [0, 150, 2880, 1480] },
+    { name: "win-codexbar", frame: "none", backdrop: "none", width: 600, crop: [224, 3900, 1810, 1340] },
+    card("claude", [565, 1040, 1280, 800]),
+  ],
+  "litellm-alternative-claude-code-spend": [
+    { name: "connect", src: "litellm-sub", frame: "none", backdrop: "none", width: 600, crop: [600, 2890, 1700, 330] },
+    { name: "billing", src: "litellm-sub", frame: "none", backdrop: "none", width: 600, crop: [600, 4560, 1700, 478] },
+    card("people", [565, 900, 1280, 800]),
+  ],
   // "check-claude-team-usage": [
   //   { name: "claude-analytics-menu", title: "claude.ai", crop: [0, 0, 1440, 900], blur: [[1200, 20, 200, 30]],
   //     highlight: [{ box: [20, 820, 220, 40], label: "Analytics" }], backdrop: "teal" },

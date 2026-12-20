@@ -36,8 +36,12 @@ export const CODEBURN_ALTERNATIVE_FOR_TEAMS_POST: BlogPost = {
     "UseJunction vs CodeBurn",
     "CodeBurn team dashboard",
     "Claude Code spend for a team",
+    "CodeBurn Teams",
+    "is CodeBurn free",
   ],
   topics: ["CodeBurn", "Claude Code", "Codex", "AI spend"],
+  // Not the unrelated "CodeBurn" security tool on SourceForge.
+  software: [{ name: "CodeBurn", url: "https://codeburn.app", sameAs: ["https://github.com/getagentseal/codeburn", "https://www.npmjs.com/package/codeburn"] }],
   publishedAt: "2026-12-19",
   updatedAt: "2026-12-19",
   readingMinutes: 2,
@@ -45,7 +49,7 @@ export const CODEBURN_ALTERNATIVE_FOR_TEAMS_POST: BlogPost = {
   heroImage: images.work,
   socialImage: socialImage(slug, "CodeBurn for teams: see every developer’s AI coding spend"),
   card: cardImage(slug, "A team’s AI spend, and how much of it merged"),
-  relatedPaths: ["/compare/ccusage", "/blog/codexbar-for-teams", "/guides/see-team-ai-coding-usage", "/guides/see-plan-usage-and-waste"],
+  relatedPaths: ["/compare/ccusage", "/blog/codexbar-for-teams", "/guides/see-team-ai-coding-usage", "/guides/see-plan-usage-and-waste", "/blog/what-is-tokenmaxxing", "/blog/litellm-alternative-claude-code-spend"],
   steps: {
     title: "How far CodeBurn goes for a team",
     items: [
@@ -107,6 +111,14 @@ export const CODEBURN_ALTERNATIVE_FOR_TEAMS_POST: BlogPost = {
     {
       question: "Is there a CodeBurn for teams?",
       answer: "Not yet. CodeBurn Teams is a paid tier in beta sign-up, with no price or launch date in December 2026. Today the free CLI only combines machines on one local network.",
+    },
+    {
+      question: "Is CodeBurn free?",
+      answer: "Yes, for one developer. The CLI, desktop app and menu bar app are free and MIT licensed. CodeBurn Teams will be the paid part.",
+    },
+    {
+      question: "What is a CodeBurn alternative for teams?",
+      answer: "A tool that puts every developer’s numbers in one place. With UseJunction each person runs one command and signs in, and the team sees spend by person, repository and pull request, with plan limits and seats.",
     },
     {
       question: "Should developers stop using CodeBurn?",

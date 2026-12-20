@@ -573,6 +573,11 @@ func emailOf(acc *types.ToolAccount) string {
 }
 
 func guessSignedInAccount(row types.DailyUsage) bool {
+	// A Claude config folder whose login is unknown: never credit the
+	// signed-in login with it.
+	if scan.Unattributed(row) {
+		return false
+	}
 	switch strings.TrimSpace(row.Source) {
 	case "cursor_local", "opencode_local", "opencode_usage", "antigravity_local", "antigravity_usage", "copilot_traces", "copilot_chat_sessions":
 		return false
