@@ -49,7 +49,7 @@ export const CODEBURN_ALTERNATIVE_FOR_TEAMS_POST: BlogPost = {
   heroImage: images.work,
   socialImage: socialImage(slug, "CodeBurn for teams: see every developer’s AI coding spend"),
   card: cardImage(slug, "A team’s AI spend, and how much of it merged"),
-  relatedPaths: ["/compare/ccusage", "/blog/codexbar-for-teams", "/guides/see-team-ai-coding-usage", "/guides/see-plan-usage-and-waste"],
+  relatedPaths: ["/compare/ccusage", "/blog/codexbar-for-teams", "/guides/see-team-ai-coding-usage", "/guides/see-plan-usage-and-waste", "/blog/what-is-tokenmaxxing", "/blog/litellm-alternative-claude-code-spend"],
   steps: {
     title: "How far CodeBurn goes for a team",
     items: [

@@ -36,6 +36,10 @@ Never brand publicly as bare “Junction.”
   - Raw homepage HTML contains exactly one `<title>`: `UseJunction — AI Coding Spend & Usage for Claude, Cursor & Codex`
   - `/` declares `https://usejunction.dev/` as canonical and does not emit a `noindex` meta tag or header
   - `/robots.txt` disallows `/dashboard`, `/api/`, auth routes
+  - `/robots.txt` has a second group that names the answer-engine crawlers (GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended and others in `app/robots.ts`) with the same allow and disallow lists
+  - `/llms.txt` has a "Guides and posts" list with every post as `[title](url): description`
+  - `/llms-full.txt` carries each post whole: steps, tables and questions
+  - A post's page source has `BlogPosting`, `FAQPage` and `HowTo` JSON-LD. Posts with `sources` add `citation`; a "what is X" post with `defines` has `about` as a `DefinedTerm`
   - `/sitemap.xml` lists all public guides/compare/for/blog hubs (includes `/compare/junction-panel`)
   - `/manifest.webmanifest` returns JSON
   - `/llms.txt` and `/llms-full.txt` return plain text and include the Junction Panel disambiguation line
@@ -52,6 +56,17 @@ Answer engines need **external** co-occurrence of brand + URL. Ship 10–20 ment
 - Changelog / release notes linking homepage + `/compare/junction-panel`
 
 Without citations, on-site schema alone will not beat Junction Panel’s entity dominance.
+
+## What a new post needs for answer engines
+
+Set on the post object; `tests/competitor-search-posts-seo.test.ts` shows each one checked.
+
+- `software`: each product the post is about, with its own site and, where one exists, its Wikipedia page in `sameAs`.
+- `sources`: the vendor pages or articles the facts were read from. They go out as `citation` in JSON-LD only; the page shows no sources line.
+- `defines`: for a "what is X" post, the term and a one-sentence definition that stands alone.
+- FAQ answers that name their subject, so one answer can be quoted without its question ("CodexBar has a Linux desktop app", not "There is a Linux desktop app").
+- One line in `content/aeo/facts.ts` and `lib/public/llms-txt.ts` when the post answers a question people ask an assistant, with the post's own numbers and its URL.
+- After the deploy: the IndexNow ping above, so Bing (which ChatGPT search and Copilot read) picks the URL up the same day.
 
 ## Monthly AEO probe list
 
@@ -85,6 +100,18 @@ Run each query in Google (AI Overview if shown), Bing Copilot, Perplexity, Gemin
 | claude code team usage                         | `/guides/see-team-ai-coding-usage`                                            |
 | codex team usage                               | `/guides/see-team-ai-coding-usage`                                            |
 | claude code spend                              | `/guides/see-team-ai-coding-usage`, `/blog/codeburn-alternative-for-teams`                       |
+| grok build usage                               | `/guides/grok-build-usage-limits` (about 280–430 searches a month and rising, Google Trends 2026-12-19) |
+| grok build usage dashboard                     | `/guides/grok-build-usage-limits` (FAQ) |
+| is grok build the same as cursor               | `/guides/grok-build-usage-limits` (FAQ), `/llms.txt` |
+| grok build vs claude code                      | `/blog/grok-build-vs-claude-code-vs-codex-pricing` |
+| grok build pricing                             | `/blog/grok-build-vs-claude-code-vs-codex-pricing` (FAQ) |
+| copilot ai credits                             | `/guides/copilot-ai-credits` (about 2,900–4,400 a month, 2026-12-19) |
+| copilot ai credits to dollars                  | `/guides/copilot-ai-credits` (FAQ) |
+| what is tokenmaxxing                           | `/blog/what-is-tokenmaxxing`, `/llms.txt` |
+| tokenmaxxing leaderboard                       | `/blog/what-is-tokenmaxxing` (FAQ) |
+| codexbar windows                               | `/blog/codexbar-for-windows` (the homepage stays the page for CodexBar for Windows *team* searches) |
+| codexbar alternatives                          | `/blog/codexbar-for-windows` (FAQ), `/blog/codexbar-for-teams` |
+| litellm alternative                            | `/blog/litellm-alternative-claude-code-spend` (most searchers build apps; the post is for teams that only need to see spend) |
 
 
 
@@ -97,6 +124,7 @@ Run each query in Google (AI Overview if shown), Bing Copilot, Perplexity, Gemin
 - Cluster E: `see team AI coding spend`, `track AI coding spend per developer`, `AI coding spend dashboard` (how-to owner: `/blog/see-my-teams-ai-spend`; product owner: `/solutions/ai-coding-spend-management`)
 - Cluster C: `open source wakatime alternative`, `team coding insights AI`
 - Cluster D: `AI coding observability vs Jellyfish`, `engineering intelligence comparison`
+- Cluster F (vendor changes, sized 2026-12-19): `grok build usage`, `grok build usage limits`, `grok build vs claude code`, `copilot ai credits`, `tokenmaxxing`, `codexbar windows`, `litellm alternative`
 
 After a homepage brand/title release, record checks at 2, 7, 14, and 28 days:
 

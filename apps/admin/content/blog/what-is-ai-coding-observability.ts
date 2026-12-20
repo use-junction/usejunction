@@ -39,6 +39,7 @@ export const AI_CODING_OBSERVABILITY_POST: BlogPost = {
     "/guides/see-team-ai-coding-usage",
     "/blog/see-my-teams-ai-spend",
     "/blog/ai-coding-observability-vs-jellyfish-dx-linearb",
+    "/blog/what-is-tokenmaxxing",
   ],
   steps: {
     title: "Start with three questions",
