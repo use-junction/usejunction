@@ -58,6 +58,47 @@ async function alreadyDelivered(input: {
   return row?.status === "success";
 }
 
+type DeliveryKey = {
+  userId: string;
+  orgId: string;
+  kind: DeliveryKind;
+  localDate: string;
+};
+
+/** A claim this old is from a run that died mid-send; another run may take it over. */
+const STALE_CLAIM_MS = 10 * 60 * 1000;
+
+function isUniqueViolation(error: unknown) {
+  return typeof error === "object" && error !== null && "code" in error && error.code === "P2002";
+}
+
+/**
+ * Reserves one delivery before the email goes out, so two overlapping runs
+ * (a retried cron, two callers hitting the same deployment) cannot both send it.
+ * Insert-or-conditional-update on the unique key is atomic: exactly one caller wins.
+ * Returns false when another run already sent it or is sending it now.
+ */
+async function claimDelivery(key: DeliveryKey, resend: boolean): Promise<boolean> {
+  try {
+    await prisma.dailyReportDelivery.create({ data: { ...key, status: "sending" } });
+    return true;
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+  }
+  const staleBefore = new Date(Date.now() - STALE_CLAIM_MS);
+  const takeable = [
+    { status: "failed" },
+    { status: "sending", createdAt: { lt: staleBefore } },
+    ...(resend ? [{ status: "success" }] : []),
+  ];
+  const { count } = await prisma.dailyReportDelivery.updateMany({
+    where: { ...key, OR: takeable },
+    // createdAt doubles as the claim time, so a fresh claim is never seen as stale.
+    data: { status: "sending", error: null, createdAt: new Date() },
+  });
+  return count === 1;
+}
+
 async function recordDelivery(input: {
   userId: string;
   orgId: string;
@@ -121,6 +162,7 @@ async function sendOne(input: {
     );
     return "skipped" as const;
   }
+  let claimedLocalDate: string | null = null;
   try {
     const report = await getDailyReportPayload({
       orgId: input.orgId,
@@ -135,22 +177,34 @@ async function sendOne(input: {
       if (input.kind !== "org") return "skipped" as const;
       return await sendTeamReminder({ ...input, localDate: report.localDate, report });
     }
+    // Idempotency key: personal uses the calendar day; team weekly uses week-end Sunday.
+    const key = {
+      userId: input.userId,
+      orgId: input.orgId,
+      kind: input.kind,
+      localDate: report.localDate,
+    };
+    if (!(await claimDelivery(key, Boolean(input.resend)))) return "skipped" as const;
+    claimedLocalDate = key.localDate;
     await sendDailyReportEmail({
       to: input.email,
       report,
       recipientName: input.name,
     });
-    // Idempotency key: personal uses the calendar day; team weekly uses week-end Sunday.
-    await recordDelivery({
-      userId: input.userId,
-      orgId: input.orgId,
-      kind: input.kind,
-      localDate: report.localDate,
-      status: "success",
-    });
+    await recordDelivery({ ...key, status: "success" });
     return "sent" as const;
   } catch (error) {
     if (error instanceof UndeliverableEmailRecipientError) {
+      if (claimedLocalDate) {
+        await recordDelivery({
+          userId: input.userId,
+          orgId: input.orgId,
+          kind: input.kind,
+          localDate: claimedLocalDate,
+          status: "failed",
+          error: "undeliverable recipient",
+        });
+      }
       console.info(
         `[daily-report-send] skipped undeliverable recipient userId=${input.userId} orgId=${input.orgId} kind=${input.kind} to=${input.email}`,
       );
@@ -165,7 +219,7 @@ async function sendOne(input: {
       userId: input.userId,
       orgId: input.orgId,
       kind: input.kind,
-      localDate: input.localDate,
+      localDate: claimedLocalDate ?? input.localDate,
       status: "failed",
       error: error instanceof Error ? error.message.slice(0, 500) : "send failed",
     });
@@ -189,17 +243,28 @@ async function sendTeamReminder(input: {
     localDate: input.localDate,
   };
   if (!input.resend && (await alreadyDelivered(key))) return "skipped" as const;
-  const org = await prisma.organization.findUnique({
-    where: { id: input.orgId },
-    select: { name: true },
-  });
-  await sendTeamReminderEmail({
-    to: input.email,
-    organizationName: org?.name ?? "",
-    weekStart: input.report.weekStart ?? input.report.localDate,
-    weekEnd: input.report.weekEnd ?? input.report.localDate,
-    recipientName: input.name,
-  });
+  if (!(await claimDelivery(key, Boolean(input.resend)))) return "skipped" as const;
+  try {
+    const org = await prisma.organization.findUnique({
+      where: { id: input.orgId },
+      select: { name: true },
+    });
+    await sendTeamReminderEmail({
+      to: input.email,
+      organizationName: org?.name ?? "",
+      weekStart: input.report.weekStart ?? input.report.localDate,
+      weekEnd: input.report.weekEnd ?? input.report.localDate,
+      recipientName: input.name,
+    });
+  } catch (error) {
+    // Release the claim so a later run can retry; sendOne logs and counts the failure.
+    await recordDelivery({
+      ...key,
+      status: "failed",
+      error: error instanceof Error ? error.message.slice(0, 500) : "send failed",
+    });
+    throw error;
+  }
   await recordDelivery({ ...key, status: "success" });
   return "reminded" as const;
 }

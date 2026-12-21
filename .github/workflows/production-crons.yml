@@ -31,9 +31,22 @@ jobs:
       - name: Require environment secrets
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
-          CONTROL_PLANE_URL: ${{ matrix.region == 'eu' && secrets.CONTROL_PLANE_URL_EU || secrets.CONTROL_PLANE_URL }}
+          # Pick the URL in bash, not with `eu && EU_URL || US_URL`: in Actions an empty
+          # EU secret is falsy, so that expression fell through to the US URL and every
+          # report was sent twice (#212).
+          US_URL: ${{ secrets.CONTROL_PLANE_URL }}
+          EU_URL: ${{ secrets.CONTROL_PLANE_URL_EU }}
           REGION: ${{ matrix.region }}
         run: |
+          if [ "$REGION" = "eu" ]; then
+            CONTROL_PLANE_URL="$EU_URL"
+          else
+            CONTROL_PLANE_URL="$US_URL"
+          fi
+          if [ "$REGION" = "eu" ] && [ -n "$CONTROL_PLANE_URL" ] && [ "${CONTROL_PLANE_URL%/}" = "${US_URL%/}" ]; then
+            echo "::error::CONTROL_PLANE_URL_EU must not equal CONTROL_PLANE_URL; it would send every report twice"
+            exit 1
+          fi
           if [ -z "$CRON_SECRET" ]; then
             echo "::error::Set agent-production environment secret CRON_SECRET"
             exit 1
